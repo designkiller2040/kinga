@@ -597,7 +597,7 @@ void main(){
   vec2 lc=res*.5+head*res*vec2(.22,.16);
   qs-=head*res.y*vec2(.07,.05);
   float hw=warp+.22*length(head);
-  vec2 rn=(qs-lc)/res.y;qs=lc+(qs-lc)/(1.+hw*dot(rn,rn)*1.4);
+  vec2 rn=(qs-lc)/res.y;qs=lc+(qs-lc)/(1.+hw*dot(rn,rn)*1.05);
   // the stacked artworks, the seam between them bent by the same lens
   vec3 c=vec3(1.);
   if(m*(1.-pm)>0.)c=smeared(qs);
@@ -679,7 +679,7 @@ function frame(now){
   stir*=.94;
   const sv=scrollY-lastY;lastY=scrollY;vel+=(sv-vel)*.2;
   const mid=Math.sin(Math.PI*cy)*.4;
-  c.uniform1f(U.warp,reduce?0:Math.min(1.3,Math.abs(vel)*.012+.55*mid));
+  c.uniform1f(U.warp,reduce?0:Math.min(.8,Math.abs(vel)*.007+.35*mid));
   hx+=(tx0-hx)*.08;hy+=(ty0-hy)*.08;c.uniform2f(U.head,reduce?0:hx,reduce?0:hy);
   c.uniform1f(U.smear,reduce?0:Math.min(1.6,smearBase+stir+boost+.35*mid+(smearBase?.06*Math.sin(T*.5):0)));
   c.drawArrays(c.TRIANGLE_STRIP,0,4);
