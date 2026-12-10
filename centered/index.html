@@ -543,7 +543,7 @@ vec2 swirl(vec2 q){
   vec2 tg=vec2(-d.y,d.x)/l;
   float a=(n(rr/(min(res.x,res.y)*.22)+vec2(time*.07,-time*.05))-.5)*2.4;
   tg=mat2(cos(a),sin(a),-sin(a),cos(a))*tg;
-  tg.x*=sx;return tg;
+  tg.x*=r.x/sqrt(r.x*r.x+res.x*res.x*.0036);return tg;   // soft sign: the two mirrored halves blend instead of meeting in a hard line
 }
 // the stack: tex is the artwork at the top of the screen, prevT the one right below it
 // where they meet the edge is wavy and the two pictures melt into each other, no hard border
@@ -694,10 +694,10 @@ function frame(now){
   const mid=Math.sin(Math.PI*cy)*.4;
   c.uniform1f(U.warp,reduce?0:Math.min(.8,Math.abs(vel)*.007+.35*mid));
   hx+=(tx0-hx)*.08;hy+=(ty0-hy)*.08;c.uniform2f(U.head,reduce?0:hx,reduce?0:hy);
-  c.uniform1f(U.smear,reduce?0:Math.min(1.6,smearBase+stir+boost+.35*mid+(smearBase?.06*Math.sin(T*.5):0)));
+  c.uniform1f(U.smear,reduce?0:Math.min(1.6,smearBase*.4+stir*1.4+boost+.35*mid+(smearBase?.03*Math.sin(T*.5):0)));   // calm when the mouse rests, moving it stirs the swirl up
   c.drawArrays(c.TRIANGLE_STRIP,0,4);
 }
-addEventListener('pointermove',e=>{if(lastP&&entered&&smearBase){const v=Math.hypot(e.clientX-lastP[0],e.clientY-lastP[1]);stir=Math.min(.6,stir+v*.0025)}lastP=[e.clientX,e.clientY]});
+addEventListener('pointermove',e=>{if(lastP&&entered&&smearBase){const v=Math.hypot(e.clientX-lastP[0],e.clientY-lastP[1]);stir=Math.min(.8,stir+v*.0025)}lastP=[e.clientX,e.clientY]});
 function setImg(unit,im){up(unit,im);G.c.uniform2f(unit?G.U.imgP:G.U.img,im.naturalWidth,im.naturalHeight)}
 // one GL texture per artwork, made once it has loaded
 const SEQ=6,TX=[],stage0=document.querySelector('.stage');

@@ -543,7 +543,7 @@ vec2 swirl(vec2 q){
   vec2 tg=vec2(-d.y,d.x)/l;
   float a=(n(rr/(min(res.x,res.y)*.22)+vec2(time*.07,-time*.05))-.5)*2.4;
   tg=mat2(cos(a),sin(a),-sin(a),cos(a))*tg;
-  tg.x*=sx;return tg;
+  tg.x*=r.x/sqrt(r.x*r.x+res.x*res.x*.0036);return tg;   // soft sign: the two mirrored halves blend instead of meeting in a hard line
 }
 // the stack: tex is the artwork at the top of the screen, prevT the one right below it
 // where they meet the edge is wavy and the two pictures melt into each other, no hard border
