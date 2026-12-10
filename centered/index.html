@@ -719,6 +719,33 @@ async function enter(x,y){
   entered=true;busy=false;body.classList.add('go','done');
 }
 
+/* ---------- slow scroll: wheel, touch and keys move the page at a fraction of normal speed, eased;
+   when nobody is scrolling the page drifts up on its own, very slowly ---------- */
+{
+  const SLOW=.28,EASE=2.6,DRIFT=14,IDLE=1600;   // wheel/touch fraction, easing per second, drift px/s, ms before drifting
+  let target=0,pos=0,lastIn=performance.now(),tPrev=performance.now(),touchY=null,touchX=0,touchV=0,touchT=0;
+  const max=()=>Math.max(0,document.documentElement.scrollHeight-innerHeight);
+  const clamp=v=>Math.min(max(),Math.max(0,v));
+  const push=d=>{if(!entered)return;if(Math.abs(target-pos)<1)target=pos;target=clamp(target+d);lastIn=performance.now()};
+  addEventListener('wheel',e=>{if(e.ctrlKey)return;e.preventDefault();
+    const d=e.deltaMode===1?e.deltaY*16:e.deltaMode===2?e.deltaY*innerHeight:e.deltaY;push(d*SLOW)},{passive:false});
+  addEventListener('touchstart',e=>{touchY=e.touches[0].clientY;touchX=e.touches[0].clientX;touchV=0;touchT=performance.now();lastIn=touchT},{passive:true});
+  addEventListener('touchmove',e=>{if(touchY==null)return;const y=e.touches[0].clientY,d=touchY-y,n=performance.now();
+    if(Math.abs(e.touches[0].clientX-touchX)>Math.abs(touchY-y)*1.5+4)return; // sideways swipe (thumbnails): leave it
+    if(e.cancelable)e.preventDefault();touchY=y;touchV=d/Math.max(1,n-touchT);touchT=n;push(d*SLOW*1.4)},{passive:false});
+  addEventListener('touchend',()=>{touchY=null;push(touchV*SLOW*260)},{passive:true});
+  addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('input,textarea,select,[contenteditable]'))return;
+    const k={ArrowDown:80,ArrowUp:-80,PageDown:innerHeight*.9,PageUp:-innerHeight*.9,' ':(e.shiftKey?-1:1)*innerHeight*.9}[e.key];
+    if(k==null)return;e.preventDefault();push(k*SLOW*1.6)});
+  for(const t of ['pointerdown','keydown'])addEventListener(t,()=>{lastIn=performance.now()},{passive:true});
+  const loop=now=>{requestAnimationFrame(loop);const dt=Math.min(.1,(now-tPrev)/1000);tPrev=now;
+    if(!entered){target=pos=scrollY;return}
+    if(Math.abs(scrollY-pos)>3){target=pos=scrollY}           // something else scrolled (nav link, scrollbar): follow it
+    if(!reduce&&now-lastIn>IDLE&&target<max())target=clamp(target+DRIFT*dt);
+    pos+=(target-pos)*(1-Math.exp(-EASE*dt));
+    if(Math.abs(scrollY-pos)>=.5)scrollTo(0,pos)};
+  requestAnimationFrame(loop);
+}
 G=initGL();
 size();
 if(G){body.classList.add('gl');G.c.uniform1f(G.U.breathe,1)}
