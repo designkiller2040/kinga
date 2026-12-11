@@ -649,7 +649,7 @@ const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const $=id=>document.getElementById(id);
 const body=document.body, cv=$('gl'), sigSvg=$('sigSvg');
 // the one photo, and the photo each series soaks in when you hover it
-const BG=['../img/sp10w.jpg','../img/vz06.jpg','../img/pw02.jpg'];
+const BG=['../img/sp10w.jpg','../img/vz06.jpg','../img/pw02.jpg','../img/sp-om.jpg']; // 3 = second Silent presence photo in the home slideshow
 const load=src=>{const im=new Image();im.decoding='async';im.src=src;return im};
 const pics=BG.map(load);
 
@@ -821,11 +821,14 @@ const ease=t=>t<.5?4*t*t*t:1-(-2*t+2)**3/2;
 function swap(s,el){
   if(s===shown)return;
   if(mixT<.5){shown=s}else{prev=shown;shown=s;mixT=0;mixS=performance.now()}
-  const r=el.getBoundingClientRect();ink=[(r.left+r.width/2)/innerWidth,(r.top+r.height/2)/innerHeight];
-  for(const b of $('links').querySelectorAll('button'))b.setAttribute('aria-current',+b.dataset.s===s);
+  if(el){const r=el.getBoundingClientRect();ink=[(r.left+r.width/2)/innerWidth,(r.top+r.height/2)/innerHeight]}else ink=[.5,.5];
+  if(el)for(const b of $('links').querySelectorAll('button'))b.setAttribute('aria-current',+b.dataset.s===s);
 }
+// home slideshow: the first Silent presence photo and the second one take turns, unless you're hovering a series
+let lastHover=0;
+setInterval(()=>{if(paperTo!==0||performance.now()-lastHover<5000||(shown!==0&&shown!==3)||mixT<1)return;swap(shown===0?3:0)},7000);
 for(const b of $('links').querySelectorAll('button')){
-  b.addEventListener('pointerenter',()=>swap(+b.dataset.s,b));
+  b.addEventListener('pointerenter',()=>{lastHover=performance.now();swap(+b.dataset.s,b)});
   b.addEventListener('focus',()=>swap(+b.dataset.s,b));
   b.addEventListener('click',()=>{swap(+b.dataset.s,b);show(+b.dataset.s);open('works',b)});
 }
