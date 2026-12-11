@@ -59,30 +59,35 @@ body.paper .foot{color:#9a9a9a}
 body.paper .foot .mark{color:#fff}
 
 /* the white page that the ink pours in */
-.sheet{position:fixed;left:0;right:0;top:0;bottom:0;z-index:5;overflow-y:auto;opacity:0;visibility:hidden;transition:opacity .5s,visibility 0s .5s;padding:190px 16px 160px}
+.sheet{position:fixed;left:0;right:0;top:0;bottom:0;z-index:5;overflow-y:auto;opacity:0;visibility:hidden;transition:opacity .5s,visibility 0s .5s;padding:155px 16px 200px}
 body.sheet-on .sheet{background:#fff}
 body.sheet-on .sheet{opacity:1;visibility:visible;transition:opacity .9s}
 .view{display:none}
 .view.on{display:block}
 .about{display:none;flex-direction:column;align-items:center}
 .about.on{display:flex}
-.col{width:var(--colw,clamp(300px,27vw,440px));font-size:var(--bodyfs,22px);line-height:1.2}
-.col p{margin:0 0 1.1em;text-align:justify;hyphens:none}
+.col{width:var(--colw,333px);font-size:var(--bodyfs,18px);line-height:1.2223}
+.col p{margin:0 0 33px;text-align:justify;hyphens:none}
+.col p:has(+.ph),.col p:has(+.more){margin-bottom:0}
+.ph{margin:48px 0}.ph:first-child{margin-top:0}
+.ph img{display:block;width:100%;object-fit:cover}
 .contact{text-align:left!important;color:var(--mute);font-size:15px;line-height:1.35}
 .contact a:hover{color:var(--ink)}
-.photo{margin:14vh 0 0;width:var(--colw,clamp(300px,27vw,440px))}
-.photo img{display:block;width:100%;height:auto}
-.more{margin-top:14vh}
-.more h2{font-size:var(--hfs,15px);font-weight:400;text-transform:uppercase;margin:12vh 0 1.6em;color:var(--mute)}
+.more{margin-top:96px}
+.more h2{font-size:var(--hfs,13.64px);font-weight:400;line-height:16px;text-transform:uppercase;margin:96px 0 33px;color:var(--mute)}
 .more h2:first-child{margin-top:0}
-.more h3{font-size:var(--h3fs,15px);font-weight:400;text-transform:uppercase;margin:2.4em 0 .8em}
+.more h3{font-size:var(--h3fs,18px);line-height:1.2223;font-weight:400;text-transform:uppercase;margin:66px 0 11px}
 .more h2+h3{margin-top:0}
-.ex{list-style:none;margin:0;padding:0;font-size:var(--exfs,15px);line-height:1.35}
-.ex li{display:grid;grid-template-columns:7.5em 1fr;gap:12px;padding:6px 0;border-top:1px solid #e6e6e6}
+.more p:has(+h2),.more p:has(+h3){margin-bottom:0}
+.more .ex+h2{margin-top:96px}
+.ex{list-style:none;margin:0;padding:0;width:min(355px,100%);font-size:var(--exfs,13.64px);line-height:1.35}
+.ex li{display:grid;grid-template-columns:60px minmax(0,244px);gap:12px;padding:7px 0 4px;border-top:1px solid #e6e6e6}
 .ex li:last-child{border-bottom:1px solid #e6e6e6}
-.ex li span:first-child{color:var(--mute);white-space:nowrap}
+.ex li span:first-child{color:var(--mute)}
 .col .lead,.contactv .lead{text-align:left}
-.col .small,.contactv .small{font-size:var(--smallfs,15px);line-height:1.45;text-align:left}
+.more .lead{margin-bottom:33px}
+.col .small,.contactv .small{font-size:var(--smallfs,13.64px);line-height:1.35;text-align:left}
+.more .small{margin-bottom:18px}
 .col a:hover,.contactv a:hover{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
 .contactv{width:var(--colw,clamp(300px,27vw,440px));margin:0 auto;font-size:var(--bodyfs,22px);line-height:1.35}
 .contactv a:hover{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
@@ -138,8 +143,8 @@ body.sheet-on .sheet{opacity:1;visibility:visible;transition:opacity .9s}
   .works-links button::before{display:none}
   .mark{width:72px}
   .foot{gap:16px;flex-wrap:wrap}
-  .col,.photo,.contactv{width:min(84vw,420px)}
-  .col,.contactv{font-size:19px}
+  .col,.contactv{width:min(84vw,420px)}
+  .col,.contactv{font-size:18px}
   .col p{text-align:left}
   .ex li{grid-template-columns:6.2em 1fr}
   .works{grid-template-columns:minmax(0,1fr);padding:0}
@@ -371,15 +376,16 @@ m-2877 -146 c17 -16 40 -33 51 -39 26 -16 10 -42 -45 -72 -56 -29 -61 -24 -61
   <div class="sheet" id="sheet">
     <section class="about view" id="v-about" aria-label="About">
       <div class="col">
+        <figure class="ph"><img src="../img/artist.jpg" alt="Kinga Gradowska in a gallery between two Silent Presence prints, throwing braided VIAZALKA ropes" style="height:420px" loading="lazy"></figure>
         <p>Kinga Gradowska is a Polish multidisciplinary artist working across textile art, photography, sculpture and performance.</p>
         <p>Her artistic practice explores animism, transformation, material memory and the invisible connections between living beings and the surrounding world.</p>
+        <figure class="ph"><img src="../img/kinga-heitsch.jpg" alt="Kinga Gradowska outside Heitsch Gallery with her Mystical Beings poster" style="aspect-ratio:1" loading="lazy"></figure>
         <p>Working with rescued textiles and found materials, she creates sculptural forms that challenge the boundaries between object and organism, body and matter, presence and absence.</p>
+        <figure class="ph"><img src="../img/viazalka-figure.jpg" alt="Kinga Gradowska wearing a VIAZALKA costume of braided textiles in a hall" style="height:423px" loading="lazy"></figure>
         <p>She developed VIAZALKA, her own technique of binding and weaving textiles into new artistic forms. What began as an exploration of textile structures evolved into an artistic language and a wider universe connecting visual art, movement, sound and collective experience.</p>
         <p>Her photographic practice, including the series Mystical Beings and Silent Presences, continues this exploration through the relationship between the human body, textile structures and sculptural presence.</p>
         <p>Based between Berlin and Poland, she develops an ongoing practice that brings together artistic experimentation, material research and interdisciplinary collaboration.</p>
-      </div>
-      <figure class="photo"><img src="../img/artist.jpg" alt="Kinga Gradowska in a gallery between two Silent Presence prints, throwing braided VIAZALKA ropes" loading="lazy"></figure>
-      <div class="col more">
+        <div class="more">
         <h2>Artistic projects</h2>
         <h3>Mystical Beings</h3>
         <p>A photographic series exploring the relationship between the human body, textile structures and sculptural forms.</p>
@@ -412,6 +418,7 @@ m-2877 -146 c17 -16 40 -33 51 -39 26 -16 10 -42 -45 -72 -56 -29 -61 -24 -61
         <p class="lead">Let’s reconnect.</p>
         <p class="small">For exhibitions, collaborations, commissions and inquiries:</p>
         <p class="small">Kinga Gradowska<br>Berlin / Poland<br>Instagram: <a href="https://www.instagram.com/hipihapi/">@HIPIHAPI</a><br>Email: <a href="mailto:kinga.gradowska@gmail.com">kinga.gradowska@gmail.com</a><br><a href="https://www.viazalka.com">www.viazalka.com</a></p>
+        </div>
       </div>
     </section>
     <section class="contactv view" id="v-contact" aria-label="Contact">
@@ -918,7 +925,7 @@ const px=v=>Math.round(v);
 const measure=(n,sel)=>{
   const el=sel&&document.querySelector(sel);
   if(n==='--pad')return parseFloat(getComputedStyle(root).getPropertyValue('--pad'))||44;
-  if(n==='--sigw'||n==='--colw')return document.querySelector(n==='--sigw'?'.sig':'.col').getBoundingClientRect().width||(n==='--sigw'?374:440);
+  if(n==='--sigw'||n==='--colw')return document.querySelector(n==='--sigw'?'.sig':'.col').getBoundingClientRect().width||(n==='--sigw'?374:333);
   if(n==='--markw')return document.querySelector('.mark').getBoundingClientRect().width;
   if(n==='--galw')return document.querySelector('.big').getBoundingClientRect().width||Math.min(innerWidth*.46,innerHeight*.54);
   if(n==='--topgap'){const t=document.querySelector('.top');return parseFloat(getComputedStyle(t).columnGap)||24}
