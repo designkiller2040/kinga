@@ -87,6 +87,12 @@ body.sheet-on .sheet{opacity:1;visibility:visible;transition:opacity .9s}
 .more h2:first-child{margin-top:0}
 .more h3{font-size:var(--h3fs,18px);line-height:1.2223;font-weight:400;text-transform:uppercase;margin:66px 0 11px}
 .more h2+h3{margin-top:0}
+.pagecol{margin-top:0}
+.pagecol .ph{margin:0 0 48px}
+.pagecol h2+h3{margin-top:0;margin-bottom:33px}
+.pagecol h3+p{margin-top:0}
+.pagecol .pnote{margin-top:66px}
+.pagecol .pend{margin-top:33px}
 .pthumb{display:block;width:var(--thumbw,120px);aspect-ratio:1;object-fit:cover;margin:0 0 22px}
 .more p:has(+h2),.more p:has(+h3){margin-bottom:0}
 .more .ex+h2{margin-top:96px}
@@ -144,7 +150,7 @@ body.sheet-on.on-works .wnav,body.sheet-on.on-works .wdesc{opacity:1;visibility:
 @media(max-width:760px){
   :root{--pad:20px}
   .sig{width:min(46vw,300px);top:22px}
-  .top{gap:14px;font-size:14px}
+  .top{gap:12px;font-size:13px;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100vw - min(46vw,300px) - var(--pad)*3)}
   .top{top:24px}
   .sheet{padding-top:110px;padding-bottom:120px}
   .works-links{grid-template-columns:1fr;row-gap:14px;top:50%}
@@ -374,6 +380,8 @@ m-2877 -146 c17 -16 40 -33 51 -39 26 -16 10 -42 -45 -72 -56 -29 -61 -24 -61
 </svg></button></h1>
   <nav class="top ui" aria-label="Site">
     <button data-v="about">About</button>
+    <button data-v="technique">Technique</button>
+    <button data-v="philosophy">Philosophy</button>
     <button data-v="contact">Contact</button>
     <button id="closeBtn">Close</button>
   </nav>
@@ -444,6 +452,35 @@ m-2877 -146 c17 -16 40 -33 51 -39 26 -16 10 -42 -45 -72 -56 -29 -61 -24 -61
         <p class="small">For exhibitions, collaborations, commissions and inquiries:</p>
         <p class="small">Kinga Gradowska<br>Berlin / Poland<br>Instagram: <a href="https://www.instagram.com/hipihapi/">@HIPIHAPI</a><br>Email: <a href="mailto:kinga.gradowska@gmail.com">kinga.gradowska@gmail.com</a><br><a href="https://www.viazalka.com">www.viazalka.com</a></p>
         </div>
+      </div>
+    </section>
+    <section class="about view" id="v-technique" aria-label="The technique">
+      <div class="col more pagecol">
+        <figure class="ph"><img src="../img/vz10.jpg" alt="A VIAZALKA headpiece of braided rescued textiles on a sculpted head" loading="lazy"></figure>
+        <h2>The technique</h2>
+        <h3>An original language of connection.</h3>
+        <p>VIAZALKA is an original textile-binding technique developed by Kinga Gradowska in 2016.</p>
+        <p>It transforms rescued textiles into complex, colourful structures through an intuitive process of binding, twisting, braiding and connecting.</p>
+        <p>Each piece emerges through a process of discovery, where individual fragments become part of a larger, interconnected structure.</p>
+        <p>Created from discarded and reclaimed materials, every VIAZALKA is unique, with no industrial production or identical repetition.</p>
+        <p>VIAZALKA moves freely between different forms of expression. It can become wearable art, a textile sculpture, an accessory, a dance object or a personal talisman.</p>
+        <p>It is a multifunctional creation that invites interaction, movement and individual interpretation.</p>
+        <p>More than an upcycling object, VIAZALKA is an exploration of how discarded matter can acquire a new identity, meaning and life.</p>
+      </div>
+    </section>
+    <section class="about view" id="v-philosophy" aria-label="The philosophy">
+      <div class="col more pagecol">
+        <figure class="ph"><img src="../img/vz03.jpg" alt="Kinga Gradowska wearing VIAZALKA against a coral wall" loading="lazy"></figure>
+        <h2>The philosophy</h2>
+        <h3>Reconnection. Metamorphosis. Belonging.</h3>
+        <h3>Reconnection</h3>
+        <p>Rediscovering the invisible bonds between humans, nature, matter and all living things.</p>
+        <h3>Metamorphosis</h3>
+        <p>The continuous becoming of matter. A discarded fragment can acquire a new form, identity and purpose.</p>
+        <h3>Belonging</h3>
+        <p>The recognition that we are part of a greater living whole. Nothing exists in isolation.</p>
+        <p class="pnote">VIAZALKA celebrates the possibility of creating new connections from what has been separated, forgotten or left behind.</p>
+        <h3 class="pend">We are not separate. We are connected by invisible threads.</h3>
       </div>
     </section>
     <section class="contactv view" id="v-contact" aria-label="Contact">
@@ -796,7 +833,7 @@ for(const b of $('links').querySelectorAll('button')){
 let view=null,pO=[.5,.5];
 const from=el=>{if(!el)return;const r=el.getBoundingClientRect();pO=[(r.left+r.width/2)/innerWidth,(r.top+r.height/2)/innerHeight]};
 function open(v,el){
-  view=v;for(const s of ['about','contact','works'])$('v-'+s).classList.toggle('on',s===v);
+  view=v;for(const s of ['about','technique','philosophy','contact','works'])$('v-'+s).classList.toggle('on',s===v);
   body.classList.toggle('on-about',v==='about');body.classList.toggle('on-works',v==='works');
   for(const b of document.querySelectorAll('.top button[data-v]'))b.setAttribute('aria-current',b.dataset.v===v);
   $('sheet').scrollTop=0;
