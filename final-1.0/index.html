@@ -58,6 +58,15 @@ body.go .foot{opacity:1}
 body.paper .foot{color:#9a9a9a}
 body.paper .foot .mark{color:#fff}
 
+/* About: fixed section links on the left */
+.secnav{position:fixed;left:var(--pad);top:50%;transform:translateY(-50%);z-index:6;display:flex;flex-direction:column;align-items:flex-start;gap:var(--secgap,2px);font-size:var(--secfs,13px);text-transform:uppercase;opacity:0;visibility:hidden;transition:opacity .5s,visibility 0s .5s}
+body.sheet-on.on-about .secnav{opacity:1;visibility:visible;transition:opacity .9s}
+.secnav button{position:relative;min-height:16px;text-align:left;text-transform:uppercase;color:#9a9a9a;transition:color .3s}
+body.paper .secnav button{color:#656565}
+body.paper .secnav button[aria-current=true],body.paper .secnav button:hover{color:#fff}
+.secnav button::before{content:"›";position:absolute;right:calc(100% + .55em);opacity:0;transition:opacity .3s}
+.secnav button[aria-current=true]::before{opacity:1}
+
 /* the white page that the ink pours in */
 .sheet{position:fixed;left:0;right:0;top:0;bottom:0;z-index:5;overflow-y:auto;opacity:0;visibility:hidden;transition:opacity .5s,visibility 0s .5s;padding:155px 16px 200px}
 body.sheet-on .sheet{background:#fff}
@@ -141,6 +150,7 @@ body.sheet-on .sheet{opacity:1;visibility:visible;transition:opacity .9s}
   .works-links li:nth-child(2){position:static}
   .works-links li:nth-child(3){grid-column:auto}
   .works-links button::before{display:none}
+  .secnav{display:none}
   .mark{width:72px}
   .foot{gap:16px;flex-wrap:wrap}
   .col,.contactv{width:min(84vw,420px)}
@@ -363,6 +373,11 @@ m-2877 -146 c17 -16 40 -33 51 -39 26 -16 10 -42 -45 -72 -56 -29 -61 -24 -61
     <button id="closeBtn">Close</button>
   </nav>
 </header>
+<nav class="secnav ui" id="secNav" aria-label="About sections">
+  <button data-t="sec-about" aria-current="true">About</button>
+  <button data-t="sec-projects">Artistic projects</button>
+  <button data-t="sec-exh">Exhibitions &amp; selected projects</button>
+</nav>
 
 <main>
   <nav class="works-links ui" id="links" aria-label="Works">
@@ -375,7 +390,7 @@ m-2877 -146 c17 -16 40 -33 51 -39 26 -16 10 -42 -45 -72 -56 -29 -61 -24 -61
 
   <div class="sheet" id="sheet">
     <section class="about view" id="v-about" aria-label="About">
-      <div class="col">
+      <div class="col" id="sec-about">
         <figure class="ph"><img src="../img/artist.jpg" alt="Kinga Gradowska in a gallery between two Silent Presence prints, throwing braided VIAZALKA ropes" style="height:420px" loading="lazy"></figure>
         <p>Kinga Gradowska is a Polish multidisciplinary artist working across textile art, photography, sculpture and performance.</p>
         <p>Her artistic practice explores animism, transformation, material memory and the invisible connections between living beings and the surrounding world.</p>
@@ -386,7 +401,7 @@ m-2877 -146 c17 -16 40 -33 51 -39 26 -16 10 -42 -45 -72 -56 -29 -61 -24 -61
         <p>Her photographic practice, including the series Mystical Beings and Silent Presences, continues this exploration through the relationship between the human body, textile structures and sculptural presence.</p>
         <p>Based between Berlin and Poland, she develops an ongoing practice that brings together artistic experimentation, material research and interdisciplinary collaboration.</p>
         <div class="more">
-        <h2>Artistic projects</h2>
+        <h2 id="sec-projects">Artistic projects</h2>
         <h3>Mystical Beings</h3>
         <p>A photographic series exploring the relationship between the human body, textile structures and sculptural forms.</p>
         <p>Through an experimental photographic process, fabric and body merge into mysterious, almost living presences.</p>
@@ -399,7 +414,7 @@ m-2877 -146 c17 -16 40 -33 51 -39 26 -16 10 -42 -45 -72 -56 -29 -61 -24 -61
         <p>An ongoing artistic and upcycling project combining textile transformation, wearable art, sculpture, performance and participation.</p>
         <p>VIAZALKA expands beyond the physical object into a shared experience of movement, sound, creativity and human connection.</p>
         <p>It invites people to interact with materials, explore their own creativity and rediscover the joy of making and belonging.</p>
-        <h2>Exhibitions &amp; selected projects</h2>
+        <h2 id="sec-exh">Exhibitions &amp; selected projects</h2>
         <ul class="ex">
           <li><span>2018</span><span>RECREATION, Sisyphos, Berlin, Germany</span></li>
           <li><span>2019</span><span>The Art and Innovation Guide Against the Plastic Epidemic, Berlin, Germany</span></li>
@@ -785,6 +800,7 @@ let view=null,pO=[.5,.5];
 const from=el=>{if(!el)return;const r=el.getBoundingClientRect();pO=[(r.left+r.width/2)/innerWidth,(r.top+r.height/2)/innerHeight]};
 function open(v,el){
   view=v;for(const s of ['about','contact','works'])$('v-'+s).classList.toggle('on',s===v);
+  body.classList.toggle('on-about',v==='about');
   for(const b of document.querySelectorAll('.top button[data-v]'))b.setAttribute('aria-current',b.dataset.v===v);
   $('sheet').scrollTop=0;
   if(paperTo===1)return;
@@ -798,6 +814,11 @@ function close(){
 }
 for(const b of document.querySelectorAll('.top button[data-v]'))b.addEventListener('click',()=>open(b.dataset.v,b));
 $('closeBtn').addEventListener('click',close);
+// About: section links scroll the page; the current one gets the arrow
+const SEC=[...$('secNav').querySelectorAll('button')];
+SEC.forEach(b=>b.addEventListener('click',()=>{const t=$(b.dataset.t),sh=$('sheet');sh.scrollTo({top:b.dataset.t==='sec-about'?0:t.getBoundingClientRect().top+sh.scrollTop-150,behavior:'smooth'})}));
+$('sheet').addEventListener('scroll',()=>{if(view!=='about')return;let cur=SEC[0];for(const b of SEC)if($(b.dataset.t).getBoundingClientRect().top<innerHeight*.45)cur=b;for(const b of SEC)b.setAttribute('aria-current',b===cur)},{passive:true});
+
 $('home').addEventListener('click',close);
 addEventListener('keydown',e=>{if(e.key==='Escape')close()});
 
@@ -910,6 +931,7 @@ const F=[
  ['About and contact pages'],
  ['--bodyfs','Main text',12,48,'.col'],
  ['--colw','Text column width',240,1000,'.col'],
+ ['--secfs','Left section links',8,30,'.secnav'],
  ['--hfs','Section headings',8,40,'.more h2'],
  ['--h3fs','Project titles',8,40,'.more h3'],
  ['--exfs','Exhibitions text',8,30,'.ex'],
