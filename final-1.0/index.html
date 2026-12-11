@@ -6,7 +6,7 @@
 <title>Final 1.0</title>
 <meta name="claude:search" content="One-screen website for a visual artist: a single full-screen mirrored textile artwork, swirling in long-exposure streaks under film grain, with her handwritten signature top-left, About and Contact top-right, three series links across the middle and a small footer. Hovering a series soaks its photo in through the distortion like ink in water. Opening a page floods white ink up over the picture to reveal the biography, contact or the series gallery. The view moves with your head (optional on-device camera tracking) or the mouse.">
 <style>
-:root{color-scheme:light;--ink:#000;--mute:#8a8a8a;--pad:44px}
+:root{color-scheme:light;--ink:#000;--mute:#8a8a8a;--pad:24px}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%}
 body{background:#fff;color:var(--ink);font:15px/1.25 Helvetica,Arial,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
@@ -23,39 +23,41 @@ body.go .grain{opacity:.2}
 
 /* text over the photo */
 .ui{color:#fff;transition:color .6s}
-body.paper .ui{color:#000}
-.sig{position:fixed;left:var(--pad);top:calc(var(--pad) + var(--sigtop,12px));width:var(--sigw,clamp(220px,26vw,520px));margin:0;z-index:6}
+body.paper .ui{color:#fff;mix-blend-mode:difference}
+.sig{position:fixed;left:var(--pad);top:calc(var(--pad) + var(--sigtop,4.5px));width:var(--sigw,clamp(200px,18.7vw,400px));margin:0;z-index:6}
 .sig button{display:block;width:100%;cursor:default}
 body.paper .sig button{cursor:pointer}
 .sig svg{display:block;width:100%;height:auto}
 body.gl .sig svg{opacity:0;transition:opacity .5s}
 body.gl.paper .sig svg{opacity:1}
-.top{position:fixed;right:var(--pad);top:calc(var(--pad) + var(--toptop,32px));display:flex;gap:var(--topgap,clamp(20px,1.7vw,34px));font-size:var(--topfs,clamp(14px,.95vw,19px));z-index:6}
+.top{position:fixed;right:var(--pad);top:calc(var(--pad) + var(--toptop,0px));display:flex;gap:var(--topgap,32px);font-size:var(--topfs,14px);z-index:6}
 .top button{min-height:28px}
 .top button:hover,.top button[aria-current=true]{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
-#closeBtn{display:none}
+#closeBtn{display:none;order:-1}
 body.paper #closeBtn{display:block}
 
-.works-links{position:fixed;left:var(--pad);right:var(--pad);top:50%;translate:0 -50%;display:grid;grid-template-columns:1fr auto 1fr;align-items:baseline;font-size:var(--linkfs,clamp(17px,1.25vw,25px));z-index:6;transition:opacity .5s}
+.works-links{position:fixed;left:var(--pad);right:var(--pad);top:50%;translate:0 -50%;display:grid;grid-template-columns:1fr auto 1fr;align-items:baseline;font-size:var(--linkfs,18px);z-index:6;transition:opacity .5s}
 .works-links button{position:relative;display:inline-flex;align-items:baseline;gap:.7em;min-height:36px;white-space:nowrap}
 .works-links li:nth-child(1){justify-self:start}
 .works-links li:nth-child(3){justify-self:end}
 .works-links ul{display:contents}
 .works-links li{list-style:none}
-.works-links small{font-size:var(--datefs,.58em)}
+.works-links small{font-size:var(--datefs,10px)}
+.works-links li:nth-child(2){position:absolute;left:calc(45.6vw - var(--pad))}
+.works-links li:nth-child(3){grid-column:3}
 .works-links button::before{content:"›";position:absolute;right:calc(100% + .5em);opacity:0;transform:translateX(-4px);transition:opacity .3s,transform .3s}
 .works-links button:hover::before,.works-links button:focus-visible::before,.works-links button[aria-current=true]::before{opacity:1;transform:none}
 body.paper .works-links{opacity:0;pointer-events:none}
 
-.foot{position:fixed;left:var(--pad);right:var(--pad);bottom:var(--pad);display:flex;align-items:flex-end;gap:var(--footgap,clamp(24px,4.6vw,90px));font-size:var(--footfs,clamp(11px,.78vw,15px));line-height:1.15;z-index:6;opacity:0;transition:opacity .8s,color .6s}
+.foot{position:fixed;left:var(--pad);right:var(--pad);bottom:var(--pad);display:flex;align-items:flex-end;gap:var(--footgap,63px);font-size:var(--footfs,11px);line-height:1.15;z-index:6;opacity:0;transition:opacity .8s,color .6s}
 body.go .foot{opacity:1}
 #camBtn[aria-pressed=true]{text-decoration:underline;text-underline-offset:3px}
-.mark{margin-left:auto;width:var(--markw,104px)}.mark svg{display:block;width:100%;height:auto}
-body.paper .foot{color:var(--mute)}
-body.paper .foot .mark{color:#000}
+.mark{margin-left:auto;margin-bottom:-4px;width:var(--markw,86px)}.mark svg{display:block;width:100%;height:auto}
+body.paper .foot{color:#9a9a9a}
+body.paper .foot .mark{color:#fff}
 
 /* the white page that the ink pours in */
-.sheet{position:fixed;left:0;right:0;top:150px;bottom:110px;z-index:5;overflow-y:auto;opacity:0;visibility:hidden;transition:opacity .5s,visibility 0s .5s;padding:6vh 16px 12vh}
+.sheet{position:fixed;left:0;right:0;top:0;bottom:0;z-index:5;overflow-y:auto;opacity:0;visibility:hidden;transition:opacity .5s,visibility 0s .5s;padding:190px 16px 160px}
 body.sheet-on .sheet{background:#fff}
 body.sheet-on .sheet{opacity:1;visibility:visible;transition:opacity .9s}
 .view{display:none}
@@ -126,9 +128,11 @@ body.sheet-on .sheet{opacity:1;visibility:visible;transition:opacity .9s}
   .sig{width:min(46vw,300px);top:22px}
   .top{gap:14px;font-size:14px}
   .top{top:24px}
-  .sheet{top:110px;bottom:84px}
+  .sheet{padding-top:110px;padding-bottom:120px}
   .works-links{grid-template-columns:1fr;row-gap:14px;top:50%}
   .works-links li:nth-child(n){justify-self:start}
+  .works-links li:nth-child(2){position:static}
+  .works-links li:nth-child(3){grid-column:auto}
   .works-links button::before{display:none}
   .mark{width:72px}
   .foot{gap:16px;flex-wrap:wrap}
