@@ -68,6 +68,18 @@ body.sheet-on .sheet{opacity:1;visibility:visible;transition:opacity .9s}
 .contact a:hover{color:var(--ink)}
 .photo{margin:14vh 0 0;width:clamp(300px,27vw,440px)}
 .photo img{display:block;width:100%;height:auto}
+.more{margin-top:14vh}
+.more h2{font-size:15px;font-weight:400;text-transform:uppercase;margin:12vh 0 1.6em;color:var(--mute)}
+.more h2:first-child{margin-top:0}
+.more h3{font-size:15px;font-weight:400;text-transform:uppercase;margin:2.4em 0 .8em}
+.more h2+h3{margin-top:0}
+.ex{list-style:none;margin:0;padding:0;font-size:15px;line-height:1.35}
+.ex li{display:grid;grid-template-columns:7.5em 1fr;gap:12px;padding:6px 0;border-top:1px solid #e6e6e6}
+.ex li:last-child{border-bottom:1px solid #e6e6e6}
+.ex li span:first-child{color:var(--mute);white-space:nowrap}
+.col .lead,.contactv .lead{text-align:left}
+.col .small,.contactv .small{font-size:15px;line-height:1.45;text-align:left}
+.col a:hover,.contactv a:hover{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
 .contactv{width:clamp(300px,27vw,440px);margin:0 auto;font-size:22px;line-height:1.35}
 .contactv a:hover{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
 .works{display:none;grid-template-columns:minmax(150px,1fr) minmax(0,min(46vw,54vh)) minmax(0,1fr);gap:clamp(20px,4vw,64px);align-items:start;padding:0 calc(var(--pad) - 16px)}
@@ -104,6 +116,8 @@ body.sheet-on .sheet{opacity:1;visibility:visible;transition:opacity .9s}
   .foot{gap:16px;flex-wrap:wrap}
   .col,.photo,.contactv{width:min(84vw,420px)}
   .col,.contactv{font-size:19px}
+  .col p{text-align:left}
+  .ex li{grid-template-columns:6.2em 1fr}
   .works{grid-template-columns:minmax(0,1fr);padding:0}
   .series{padding-top:0}
 }
@@ -339,13 +353,47 @@ m-2877 -146 c17 -16 40 -33 51 -39 26 -16 10 -42 -45 -72 -56 -29 -61 -24 -61
         <p>She developed VIAZALKA, her own technique of binding and weaving textiles into new artistic forms. What began as an exploration of textile structures evolved into an artistic language and a wider universe connecting visual art, movement, sound and collective experience.</p>
         <p>Her photographic practice, including the series Mystical Beings and Silent Presences, continues this exploration through the relationship between the human body, textile structures and sculptural presence.</p>
         <p>Based between Berlin and Poland, she develops an ongoing practice that brings together artistic experimentation, material research and interdisciplinary collaboration.</p>
-        <p class="contact">Berlin / Warsaw<br><a href="mailto:kinga.gradowska@gmail.com">kinga.gradowska@gmail.com</a><br><a href="https://www.instagram.com/hipihapi/">@hipihapi</a></p>
       </div>
       <figure class="photo"><img src="../img/artist.jpg" alt="Kinga Gradowska in a gallery between two Silent Presence prints, throwing braided VIAZALKA ropes" loading="lazy"></figure>
+      <div class="col more">
+        <h2>Artistic projects</h2>
+        <h3>Mystical Beings</h3>
+        <p>A photographic series exploring the relationship between the human body, textile structures and sculptural forms.</p>
+        <p>Through an experimental photographic process, fabric and body merge into mysterious, almost living presences.</p>
+        <p>The works inhabit an undefined space between human, organic and imaginary forms, inviting the viewer to question the boundaries of identity and matter.</p>
+        <h3>Silent Presences</h3>
+        <p>An exploration of matter, identity and invisible presence.</p>
+        <p>The series brings together textile sculptures and photography, creating encounters with forms that appear somewhere between human, organic and imaginary beings.</p>
+        <p>Through the transformation of fabric and body into new visual identities, the works reveal the hidden life of matter and the subtle presence within objects.</p>
+        <h3>Viazalka – a living project</h3>
+        <p>An ongoing artistic and upcycling project combining textile transformation, wearable art, sculpture, performance and participation.</p>
+        <p>VIAZALKA expands beyond the physical object into a shared experience of movement, sound, creativity and human connection.</p>
+        <p>It invites people to interact with materials, explore their own creativity and rediscover the joy of making and belonging.</p>
+        <h2>Exhibitions &amp; selected projects</h2>
+        <ul class="ex">
+          <li><span>2018</span><span>RECREATION, Sisyphos, Berlin, Germany</span></li>
+          <li><span>2019</span><span>The Art and Innovation Guide Against the Plastic Epidemic, Berlin, Germany</span></li>
+          <li><span>2019</span><span>Universal Sea – Pure or Plastic?, Centre of Polish Sculpture, Orońsko, Poland</span></li>
+          <li><span>2020–present</span><span>Music Ashram, MaHalla, Berlin, Germany</span></li>
+          <li><span>2023</span><span>Mystical Beings, solo exhibition, Heitsch Gallery, Munich, Germany</span></li>
+          <li><span>2023</span><span>Magic Vibes, group exhibition, Heitsch Gallery, Munich, Germany</span></li>
+          <li><span>2023</span><span>Berlin Art Week, MaHalla Open, Berlin, Germany</span></li>
+          <li><span>2024</span><span>Art Karlsruhe, International Art Fair, Germany</span></li>
+          <li><span>2025</span><span>Berlin Art Week, MaHalla, Berlin, Germany</span></li>
+          <li><span>2026</span><span>TRYP EXPO, Funkhaus, Berlin, Germany</span></li>
+          <li><span>2026</span><span>Sanctum of Sound, MaHalla, Berlin, Germany</span></li>
+          <li><span>2026</span><span>SILENT PRESENCES, CULTERIM | SALON, Berlin, Germany</span></li>
+        </ul>
+        <h2>Contact</h2>
+        <p class="lead">Let’s reconnect.</p>
+        <p class="small">For exhibitions, collaborations, commissions and inquiries:</p>
+        <p class="small">Kinga Gradowska<br>Berlin / Poland<br>Instagram: <a href="https://www.instagram.com/hipihapi/">@HIPIHAPI</a><br>Email: <a href="mailto:kinga.gradowska@gmail.com">kinga.gradowska@gmail.com</a><br><a href="https://www.viazalka.com">www.viazalka.com</a></p>
+      </div>
     </section>
     <section class="contactv view" id="v-contact" aria-label="Contact">
-      <p>Berlin / Warsaw</p>
-      <p><a href="mailto:kinga.gradowska@gmail.com">kinga.gradowska@gmail.com</a><br><a href="https://www.instagram.com/hipihapi/">Instagram @hipihapi</a></p>
+      <p class="lead">Let’s reconnect.</p>
+        <p class="small">For exhibitions, collaborations, commissions and inquiries:</p>
+        <p class="small">Kinga Gradowska<br>Berlin / Poland<br>Instagram: <a href="https://www.instagram.com/hipihapi/">@HIPIHAPI</a><br>Email: <a href="mailto:kinga.gradowska@gmail.com">kinga.gradowska@gmail.com</a><br><a href="https://www.viazalka.com">www.viazalka.com</a></p>
     </section>
     <section class="works view" id="v-works" aria-label="Works">
       <div class="series">
