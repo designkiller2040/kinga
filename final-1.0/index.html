@@ -657,7 +657,7 @@ const pics=BG.map(load);
 const SERIES=[
   {t:'Silent presence',d:'Sculptural figures made through VIAZALKA, photographed through a mirrored process that turns bound materials into portrait-like images.',
    w:Array.from({length:14},(_,i)=>['sp'+String(i+1).padStart(2,'0')+'.jpg','Silent Presence '+String(i+1).padStart(2,'0')])},
-  {t:'Viazalka Practice',d:'A self-developed technique of binding, weaving and assembling found materials into new forms.',
+  {t:'Viazalka Practice',buy:false,d:'A self-developed technique of binding, weaving and assembling found materials into new forms.',
    w:[['vz01.jpg','Viazalka'],['vz02.jpg','Viazalka'],['vz03.jpg','Viazalka, 2018'],['vz04.jpg','Viazalka, HIPIHAPI 2017'],['vz05.jpg','Viazalka, Mahalla Berlin 2025'],['vz06.jpg','Viazalka, Mahalla Berlin, Art Week 2024'],['vz07.jpg','Viazalka, Mahalla Berlin, Art Week 2024'],['vz08.jpg','Viazalka, 2016'],['vz09.jpg','Viazalka, 2016'],['vz10.jpg','Viazalka']]},
   {t:'Parallel works',d:'Collage objects and performance.',
    w:[['pw01.jpg','Collage Objects, 2016'],['pw02.jpg','Collage Objects, 2016'],['pw03.jpg','HIPIHAPI, Plötzlich am Meer, 2017']]}
@@ -669,7 +669,7 @@ function show(s){
   $('desc').textContent=S.d;
   for(const b of $('sNav').querySelectorAll('button'))b.setAttribute('aria-current',+b.dataset.s===s);
   $('stack').innerHTML=S.w.map(([f,t])=>{const m=t.match(/^(.*?),?\s*(\d{4})$/),name=m?m[1]:t,yr=m?m[2]:'';
-    return `<figure class="wfig"><img src="../img/${f}" alt="${esc(t)}" loading="lazy"><figcaption><span>${esc(name)}</span><span>${yr}</span><a href="mailto:kinga.gradowska@gmail.com?subject=${encodeURIComponent(t)}">Available to purchase</a></figcaption></figure>`}).join('');
+    return `<figure class="wfig"><img src="../img/${f}" alt="${esc(t)}" loading="lazy"><figcaption><span>${esc(name)}</span><span>${yr}</span>${S.buy===false?'<span></span>':`<a href="mailto:kinga.gradowska@gmail.com?subject=${encodeURIComponent(t)}">Available to purchase</a>`}</figcaption></figure>`}).join('');
 }
 $('sNav').addEventListener('click',e=>{const b=e.target.closest('button');if(b){show(+b.dataset.s);swap(+b.dataset.s,b);$('sheet').scrollTo({top:0,behavior:'smooth'})}});
 const panel=$('rights');
