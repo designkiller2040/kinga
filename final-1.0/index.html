@@ -616,8 +616,8 @@ $('rightsClose').addEventListener('click',()=>{panel.classList.remove('open');$(
 /* ---------- the liquid canvas ---------- */
 const FS=`precision highp float;
 uniform sampler2D tex,prevT,sigT;
-uniform vec2 res,img,imgP,inkO;
-uniform float time,paperY,sigA,breathe,k,smear,warp,mixT;
+uniform vec2 res,img,imgP,inkO,pO;
+uniform float time,pR,sigA,breathe,k,smear,warp,mixT;
 uniform vec2 head;   // viewer's head (or mouse) in -1..1
 vec2 cover(vec2 q,vec2 im){q=res*.5+(q-res*.5)/breathe;float s=max(res.x/im.x,res.y/im.y);vec2 sz=im*s;return clamp((q-(res-sz)*.5)/sz,.001,.999);}
 float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
@@ -669,23 +669,25 @@ void main(){
     float R=mixT*2.1-.35;
     gM=1.-smoothstep(R-.04*k,R+.04*k,fd);
   }
-  // the white page floods up: white ink poured into water, dense billows lead, tendrils and milky veils run ahead
-  float pm=0.,Ap=.16*res.y,dp=q.y-paperY;
-  if(dp>Ap*2.)pm=1.;else if(dp>-Ap*5.){
+  // opening a page: the photo dissolves into white from the spot you clicked, like milk spreading in water;
+  // a soft milky veil runs ahead of the edge and the picture is pulled outward into streaks around it
+  float pm=0.;vec2 rq=(q-pO)/res.y;float rd=length(rq);
+  if(pR>.999){gl_FragColor=vec4(1.);return;}
+  if(pR>.001){
     float sc=min(res.x,res.y);vec2 s=q/(sc*.3)+vec2(0.,time*.04);
     vec2 a=vec2(fbm(s+vec2(0.,time*.07)),fbm(s+vec2(5.2,1.3)-time*.05));
     vec2 b=vec2(fbm(s+3.*a+vec2(1.7,9.2)),fbm(s+3.*a+vec2(8.3,2.8)+time*.04));
     float f=fbm(s+3.2*b);
-    float t=1.-abs(fbm(s*1.7+4.*b+vec2(time*.03,0.))*2.-1.);t=t*t*t;
-    float g=dp/Ap;
-    float body=smoothstep(-.45,.45,g*1.2+(f-.5)*2.4+.5);body*=body*(3.-2.*body);
-    float veil=smoothstep(-4.5,.5,g)*smoothstep(.3,.85,f)*.75;
-    float tend=smoothstep(-3.5,0.,g)*t*.45*smoothstep(.3,.6,f);
-    pm=clamp(body+(1.-body)*(1.-(1.-veil)*(1.-tend)),0.,1.);}
+    float R=pR*2.4-.25;
+    float g=(R-(rd+(f-.5)*.55))/.12;              // >0 inside the white
+    float body=smoothstep(-.6,.6,g);body*=body*(3.-2.*body);
+    float veil=smoothstep(-3.5,0.,g)*smoothstep(.35,.8,f)*.6;
+    pm=clamp(body+(1.-body)*veil,0.,1.);
+    float dg=exp(-g*g*.18)*(1.-body);
+    gV=dg;gL=dg*.12;gD=normalize(rq+.0001);
+  }
   if(pm>.999){gl_FragColor=vec4(1.);return;}
-  // just above the edge the picture is dragged into long streaks, as if pulled by the paper
-  float dg=clamp(1.+dp/(Ap*.9),0.,1.)*(1.-pm);dg*=dg;
-  gV=dg;gL=dg*.1;vec2 qs=q-vec2(0.,dg*Ap*.45);
+  vec2 qs=q-gD*gV*res.y*.05;
   // a gentle fisheye: the picture always fills the screen, the sides stretch and streak;
   // looking through a window: the picture slides against your head and the lens centre follows your eyes
   vec2 lc=res*.5+head*res*vec2(.22,.16);
@@ -711,7 +713,7 @@ function initGL(){
     c.bindBuffer(c.ARRAY_BUFFER,c.createBuffer());c.bufferData(c.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),c.STATIC_DRAW);
     const loc=c.getAttribLocation(pr,'p');c.enableVertexAttribArray(loc);c.vertexAttribPointer(loc,2,c.FLOAT,false,0,0);
     c.activeTexture(c.TEXTURE1);c.bindTexture(c.TEXTURE_2D,c.createTexture());texParams(c);
-    const U={};for(const u of ['tex','prevT','sigT','res','img','imgP','inkO','time','paperY','sigA','breathe','k','smear','warp','mixT','head'])U[u]=c.getUniformLocation(pr,u);
+    const U={};for(const u of ['tex','prevT','sigT','res','img','imgP','inkO','pO','time','pR','sigA','breathe','k','smear','warp','mixT','head'])U[u]=c.getUniformLocation(pr,u);
     c.uniform1i(U.tex,0);c.uniform1i(U.sigT,1);c.uniform1i(U.prevT,2);
     return {c,U};
   }catch(e){console.warn(e);return null}
@@ -757,17 +759,18 @@ function swap(s,el){
 for(const b of $('links').querySelectorAll('button')){
   b.addEventListener('pointerenter',()=>swap(+b.dataset.s,b));
   b.addEventListener('focus',()=>swap(+b.dataset.s,b));
-  b.addEventListener('click',()=>{swap(+b.dataset.s,b);show(+b.dataset.s,0);open('works')});
+  b.addEventListener('click',()=>{swap(+b.dataset.s,b);show(+b.dataset.s,0);open('works',b)});
 }
 
-// pages: white ink floods up, then the page fades in; closing drains it back down
-let view=null;
-function open(v){
+// pages: the photo dissolves into white from the link you clicked, then the page fades in; closing shrinks it back
+let view=null,pO=[.5,.5];
+const from=el=>{if(!el)return;const r=el.getBoundingClientRect();pO=[(r.left+r.width/2)/innerWidth,(r.top+r.height/2)/innerHeight]};
+function open(v,el){
   view=v;for(const s of ['about','contact','works'])$('v-'+s).classList.toggle('on',s===v);
   for(const b of document.querySelectorAll('.top button[data-v]'))b.setAttribute('aria-current',b.dataset.v===v);
   $('sheet').scrollTop=0;
   if(paperTo===1)return;
-  paperTo=1;panel.classList.remove('open');
+  if(paper<.02)from(el);paperTo=1;panel.classList.remove('open');
   if(!G){body.classList.add('paper','sheet-on');return}
 }
 function close(){
@@ -775,7 +778,7 @@ function close(){
   for(const b of document.querySelectorAll('.top button[data-v]'))b.setAttribute('aria-current',false);
   if(!G)body.classList.remove('paper');
 }
-for(const b of document.querySelectorAll('.top button[data-v]'))b.addEventListener('click',()=>open(b.dataset.v));
+for(const b of document.querySelectorAll('.top button[data-v]'))b.addEventListener('click',()=>open(b.dataset.v,b));
 $('closeBtn').addEventListener('click',close);
 $('home').addEventListener('click',close);
 addEventListener('keydown',e=>{if(e.key==='Escape')close()});
@@ -789,15 +792,15 @@ function frame(now){
   const pe=ease(paper),H=cv.height;
   body.classList.toggle('sheet-on',paperTo===1&&paper>.93);
   body.classList.toggle('paper',paper>.55);
-  const paperY=H*1.45-pe*H*1.9;
-  if(paper>=1&&paperTo===1){c.uniform1f(U.paperY,-H);c.drawArrays(c.TRIANGLE_STRIP,0,4);return}
+  c.uniform2f(U.pO,pO[0]*cv.width,pO[1]*cv.height);
+  if(paper>=1&&paperTo===1){c.uniform1f(U.pR,1);c.drawArrays(c.TRIANGLE_STRIP,0,4);return}
   // photos
   if(mixT<1)mixT=reduce?1:Math.min(1,(now-mixS)/1700);
   if(!bind(0,shown)){bind(0,0)}
   if(!bind(2,mixT<1?prev:shown))bind(2,0);
   const swapMid=mixT<1?Math.sin(Math.PI*mixT):0,pMid=Math.sin(Math.PI*pe);
   c.uniform1f(U.mixT,mixT);c.uniform2f(U.inkO,ink[0]*cv.width,ink[1]*cv.height);
-  c.uniform1f(U.time,T);c.uniform1f(U.paperY,paperY);c.uniform1f(U.sigA,1-pe);
+  c.uniform1f(U.time,T);c.uniform1f(U.pR,pe);c.uniform1f(U.sigA,1-pe);
   c.uniform1f(U.breathe,reduce?1:1.035-.035*Math.cos(T*Math.PI*2/20));
   stir*=.94;kick*=.95;
   // the gentle fisheye: a scroll or swipe bends it, a page change or a new photo pushes through it
