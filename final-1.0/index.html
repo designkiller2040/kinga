@@ -51,7 +51,9 @@ body.paper .works-links{opacity:0;pointer-events:none}
 
 .foot{position:fixed;left:var(--pad);right:var(--pad);bottom:var(--pad);display:flex;align-items:flex-end;gap:var(--footgap,63px);font-size:var(--footfs,11px);line-height:1.15;z-index:6;opacity:0;transition:opacity .8s,color .6s}
 body.go .foot{opacity:1}
-#camBtn[aria-pressed=true]{text-decoration:underline;text-underline-offset:3px}
+.panel .ask{display:flex;gap:18px;margin-top:12px;clear:both}
+.panel .ask button{float:none;margin:0;width:auto;height:auto;min-height:28px;font-size:12px;text-align:left;padding:0}
+.panel .ask button:first-child{text-decoration:underline;text-underline-offset:3px}
 .mark{margin-left:auto;margin-bottom:-4px;width:var(--markw,86px)}.mark svg{display:block;width:100%;height:auto}
 body.paper .foot{color:#9a9a9a}
 body.paper .foot .mark{color:#fff}
@@ -435,7 +437,6 @@ m-2877 -146 c17 -16 40 -33 51 -39 26 -16 10 -42 -45 -72 -56 -29 -61 -24 -61
 <footer class="foot ui">
   <span>2026 Kinga Gradowska<br>All Rights Reserved</span>
   <button id="rightsBtn" aria-expanded="false" aria-controls="rights">Creator’s Rights</button>
-  <button id="camBtn" aria-pressed="false" title="Move the view with your head, using your camera">Head tracking</button>
   <span class="mark" aria-label="Site design mark"><svg aria-hidden="true" viewBox="0 0 688 528"><g transform="translate(0.000000,528.000000) scale(0.100000,-0.100000)"
 fill="currentColor" stroke="none">
 <path d="M812 4640 c-29 -4 -62 -15 -75 -23 -32 -21 -96 -86 -137 -137 l-35
@@ -569,6 +570,12 @@ c31 -16 97 -80 112 -107 16 -32 89 -252 114 -346 10 -38 30 -104 44 -145 15
   <div class="rows" id="edRows"></div>
   <textarea id="edOut" readonly aria-label="Your settings"></textarea>
   <footer><button id="edReset">Reset all</button><button class="pri" id="edCopy">Copy settings</button></footer>
+</aside>
+<aside class="panel" id="camAsk" aria-label="Head tracking" role="dialog">
+  <button id="camClose" aria-label="Close">×</button>
+  <strong style="font-weight:500">Look around with your head</strong><br>
+  Allow the camera and the artwork moves as you move, like looking through a window. Face tracking runs on your device; nothing is recorded or sent.
+  <span class="ask"><button id="camYes">Allow camera</button><button id="camNo">Not now</button></span>
 </aside>
 <aside class="panel" id="rights" aria-label="Creator’s Rights">
   <button id="rightsClose" aria-label="Close">×</button>
@@ -850,7 +857,7 @@ const note=document.createElement('p');note.className='camnote';document.body.ap
 const say=(t,ms=4200)=>{note.textContent=t;note.classList.add('on');clearTimeout(say.t);say.t=setTimeout(()=>note.classList.remove('on'),ms)};
 let camStream=null;
 async function startCam(){
-  const btn=$('camBtn');
+  const btn={setAttribute(){}};
   if(camStream){camStream.getTracks().forEach(t=>t.stop());camStream=null;headSrc='mouse';btn.setAttribute('aria-pressed',false);say('Head tracking off. The mouse moves the view.');return}
   try{
     camStream=await navigator.mediaDevices.getUserMedia({video:{width:320,height:240,facingMode:'user'}});
@@ -868,7 +875,15 @@ async function startCam(){
       tx0=Math.max(-1,Math.min(1,tx0));ty0=Math.max(-1,Math.min(1,ty0))};loop();
   }catch(err){console.warn(err);camStream.getTracks().forEach(t=>t.stop());camStream=null;say('Face tracking couldn’t load here, so your mouse stands in. On the live site it will work.')}
 }
-$('camBtn').addEventListener('click',e=>{e.stopPropagation();startCam()});
+// ask once per visitor, shortly after the artwork has swirled in
+{const ask=$('camAsk'),KEY='kg-cam-asked',hide=()=>ask.classList.remove('open');
+ let asked=false;try{asked=!!localStorage.getItem(KEY)}catch(e){}
+ const mark=()=>{try{localStorage.setItem(KEY,'1')}catch(e){}};
+ $('camYes').addEventListener('click',()=>{mark();hide();startCam()});
+ $('camNo').addEventListener('click',()=>{mark();hide()});
+ $('camClose').addEventListener('click',()=>{mark();hide()});
+ if(!asked&&!reduce&&navigator.mediaDevices)setTimeout(()=>{if(!paperTo&&!panel.classList.contains('open'))ask.classList.add('open')},4500);
+ $('rightsBtn').addEventListener('click',hide);}
 
 /* ---------- size editor: sliders write CSS variables, kept in this browser; Copy settings gives them to Claude ---------- */
 {
