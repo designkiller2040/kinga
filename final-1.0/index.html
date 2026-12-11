@@ -87,6 +87,7 @@ body.sheet-on .sheet{opacity:1;visibility:visible;transition:opacity .9s}
 .more h2:first-child{margin-top:0}
 .more h3{font-size:var(--h3fs,18px);line-height:1.2223;font-weight:400;text-transform:uppercase;margin:66px 0 11px}
 .more h2+h3{margin-top:0}
+.pthumb{display:block;width:var(--thumbw,120px);aspect-ratio:1;object-fit:cover;margin:0 0 22px}
 .more p:has(+h2),.more p:has(+h3){margin-bottom:0}
 .more .ex+h2{margin-top:96px}
 .ex{list-style:none;margin:0;padding:0;width:min(355px,100%);font-size:var(--exfs,13.64px);line-height:1.35}
@@ -409,14 +410,17 @@ m-2877 -146 c17 -16 40 -33 51 -39 26 -16 10 -42 -45 -72 -56 -29 -61 -24 -61
         <div class="more">
         <h2 id="sec-projects">Artistic projects</h2>
         <h3>Mystical Beings</h3>
+        <img class="pthumb" src="../img/t/sp07.jpg" alt="Mystical Beings" loading="lazy">
         <p>A photographic series exploring the relationship between the human body, textile structures and sculptural forms.</p>
         <p>Through an experimental photographic process, fabric and body merge into mysterious, almost living presences.</p>
         <p>The works inhabit an undefined space between human, organic and imaginary forms, inviting the viewer to question the boundaries of identity and matter.</p>
         <h3>Silent Presences</h3>
+        <img class="pthumb" src="../img/t/sp03.jpg" alt="Silent Presences" loading="lazy">
         <p>An exploration of matter, identity and invisible presence.</p>
         <p>The series brings together textile sculptures and photography, creating encounters with forms that appear somewhere between human, organic and imaginary beings.</p>
         <p>Through the transformation of fabric and body into new visual identities, the works reveal the hidden life of matter and the subtle presence within objects.</p>
         <h3>Viazalka – a living project</h3>
+        <img class="pthumb" src="../img/viazalka-figure.jpg" alt="Viazalka" loading="lazy">
         <p>An ongoing artistic and upcycling project combining textile transformation, wearable art, sculpture, performance and participation.</p>
         <p>VIAZALKA expands beyond the physical object into a shared experience of movement, sound, creativity and human connection.</p>
         <p>It invites people to interact with materials, explore their own creativity and rediscover the joy of making and belonging.</p>
@@ -927,6 +931,7 @@ const F=[
  ['--secfs','Left section links',8,30,'.secnav'],
  ['--hfs','Section headings',8,40,'.more h2'],
  ['--h3fs','Project titles',8,40,'.more h3'],
+ ['--thumbw','Project picture size',40,333,'.pthumb'],
  ['--exfs','Exhibitions text',8,30,'.ex'],
  ['--smallfs','Contact details text',8,30,'.small'],
  ['Works page'],
@@ -943,6 +948,7 @@ const measure=(n,sel)=>{
   const el=sel&&document.querySelector(sel);
   if(n==='--pad')return parseFloat(getComputedStyle(root).getPropertyValue('--pad'))||44;
   if(n==='--sigw'||n==='--colw')return document.querySelector(n==='--sigw'?'.sig':'.col').getBoundingClientRect().width||(n==='--sigw'?374:333);
+  if(n==='--thumbw')return document.querySelector('.pthumb').getBoundingClientRect().width||120;
   if(n==='--markw')return document.querySelector('.mark').getBoundingClientRect().width;
   if(n==='--galw')return document.querySelector('.stack').getBoundingClientRect().width||innerWidth*.479;
   if(n==='--wgap')return 56;
