@@ -41,7 +41,6 @@ body.intro .sig,body.intro .top,body.intro .works-links,body.intro .foot{transit
 /* text over the photo */
 .ui{color:#fff;transition:color .6s}
 body.paper .ui{color:#fff;mix-blend-mode:difference}
-body.pw-diff .ui{mix-blend-mode:difference}
 /* while the white ink spreads, each fixed item turns black the moment the white under it arrives */
 body:not(.paper) .ow{color:#000!important;transition:none!important}
 body.paper .ow{transition:none!important}
@@ -952,8 +951,6 @@ setInterval(()=>{if(body.classList.contains('intro')||paperTo!==0||performance.n
   if(phoneMQ.matches){ai=(ai+1)%ALL.length;swap(ALL[ai],null,5200);return}},10000);   // desktop: no timed rotation, the photo changes per visit
 for(const b of $('links').querySelectorAll('button')){
   b.addEventListener('pointerenter',()=>{lastHover=performance.now();pick(+b.dataset.s,b)});
-  // Parallel works: everything on the photo switches to a difference blend while it is hovered (alona, Dec 12)
-  if(b.dataset.s==='2'){b.addEventListener('pointerenter',()=>body.classList.add('pw-diff'));b.addEventListener('pointerleave',()=>body.classList.remove('pw-diff'));b.addEventListener('click',()=>body.classList.remove('pw-diff'))}
   b.addEventListener('focus',()=>pick(+b.dataset.s,b));
   b.addEventListener('click',()=>{pick(+b.dataset.s,b);show(+b.dataset.s);open('works',b)});
 }
