@@ -83,6 +83,10 @@ body.paper .secnav button{color:#656565}
 body.paper .secnav button[aria-current=true],body.paper .secnav button:hover{color:#fff}
 .secnav button::before{content:"›";position:absolute;right:calc(100% + .55em);opacity:0;transition:opacity .3s}
 .secnav button[aria-current=true]::before{opacity:1}
+/* left section index (alona picked option A, Dec 12): same 14px type as the top menu, current item full, others quiet; project pages use it for the series too */
+.secnav{gap:10px;font-size:var(--topfs,14px);text-transform:none}
+.secnav button{min-height:0;text-transform:none}
+body.paper .secnav button{color:rgba(255,255,255,.38)}
 
 /* the white page that the ink pours in */
 .sheet{position:fixed;left:0;right:0;top:0;bottom:0;z-index:5;overflow-y:auto;opacity:0;visibility:hidden;transition:opacity .5s,visibility 0s .5s;padding:155px 16px 200px}
@@ -142,6 +146,12 @@ body.on-works .sheet{padding-top:var(--wtop,110px)}
 .wnav button[aria-current=true]::before,.wnav button:hover::before{opacity:1}
 .wdesc{position:fixed;left:var(--pad);bottom:var(--descb,118px);width:var(--descw,min(266px,18.5vw));margin:0;font-size:var(--descfs,17px);line-height:1.35;text-align:justify;z-index:6;opacity:0;visibility:hidden;transition:opacity .5s,visibility 0s .5s}
 body.sheet-on.on-works .wnav,body.sheet-on.on-works .wdesc{opacity:1;visibility:visible;transition:opacity .9s}
+@media (min-width:1181px){
+  .wnav{left:var(--pad);top:50%;transform:translateY(-50%);flex-direction:column;align-items:flex-start;gap:10px}
+  .wnav button{min-height:0}
+  body.paper .wnav button{color:rgba(255,255,255,.38)}
+  body.paper .wnav button[aria-current=true],body.paper .wnav button:hover{color:#fff}
+}
 
 .panel{position:fixed;left:var(--pad);bottom:calc(var(--pad) + 40px);width:min(330px,calc(100vw - 32px));background:#fff;color:#000;padding:16px 18px;font-size:12px;line-height:1.45;z-index:9;box-shadow:0 10px 40px rgba(0,0,0,.18);opacity:0;visibility:hidden;transition:opacity .7s ease,visibility 0s .7s}
 .panel.open{opacity:1;visibility:visible;transition:opacity .7s ease}
