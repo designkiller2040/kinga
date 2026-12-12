@@ -797,7 +797,7 @@ function show(s){
   $('stack').innerHTML=`<div class="wlead">${paras}</div>`+S.w.map(([f,t])=>{const q=LQ[f]||[1,1,''],m=t.match(/^(.*?),?\s*(\d{4})$/),name=m?m[1]:t,yr=m?m[2]:'';
     return `<figure class="wfig"><div class="wph" style="aspect-ratio:${q[0]}/${q[1]};--lq:url(${q[2]})"><img src="../img/${f}" alt="${esc(t)}" loading="lazy" decoding="async" onload="this.classList.add('in')"></div><figcaption><span>${esc(name)}</span><span>${yr}</span>${S.buy===false?'<span></span>':`<a href="${buyMail(S.t,name,yr)}">Available to purchase</a>`}</figcaption></figure>`}).join('');
 }
-$('sNav').addEventListener('click',e=>{const b=e.target.closest('button');if(b){show(+b.dataset.s);pick(+b.dataset.s,b);sheetTo(0)}});
+$('sNav').addEventListener('click',e=>{const b=e.target.closest('button');if(b){show(+b.dataset.s);pick(+b.dataset.s,b);sheetTo(0);setRoute()}});
 const panel=$('rights');
 $('rightsBtn').addEventListener('click',e=>{e.stopPropagation();const o=panel.classList.toggle('open');$('rightsBtn').setAttribute('aria-expanded',o)});
 $('rightsClose').addEventListener('click',()=>{panel.classList.remove('open');$('rightsBtn').setAttribute('aria-expanded',false)});
@@ -1003,13 +1003,13 @@ function open(v,el){
   view=v;for(const s of ['about','technique','contact','works'])$('v-'+s).classList.toggle('on',s===v);
   body.classList.toggle('on-about',v==='about');body.classList.toggle('on-technique',v==='technique');body.classList.toggle('on-works',v==='works');body.classList.toggle('on-contact',v==='contact');
   for(const b of document.querySelectorAll('.top button[data-v]'))b.setAttribute('aria-current',b.dataset.v===v);
-  $('sheet').scrollTop=0;
+  $('sheet').scrollTop=0;setRoute();
   if(paperTo===1)return;
   if(paper<.02)from(el);paperTo=1;panel.classList.remove('open');
   if(!G){body.classList.add('paper','sheet-on');return}
 }
 function close(el){
-  if(paperTo===0)return;if(paper>.9)from(el&&el.getBoundingClientRect?el:null);paperTo=0;view=null;body.classList.remove('sheet-on','away');
+  if(paperTo===0)return;if(paper>.9)from(el&&el.getBoundingClientRect?el:null);paperTo=0;view=null;setRoute();body.classList.remove('sheet-on','away');
   for(const b of document.querySelectorAll('.top button[data-v]'))b.setAttribute('aria-current',false);
   if(!G)body.classList.remove('paper');
 }
@@ -1053,6 +1053,17 @@ SH.addEventListener('scroll',()=>{if(sRun&&Math.abs(SH.scrollTop-sSet)>3){sRun=0
 $('sheet').addEventListener('scroll',()=>{const SEC=SECS[view];if(!SEC)return;let cur=SEC[0];for(const b of SEC)if($(b.dataset.t).getBoundingClientRect().top<innerHeight*.45)cur=b;for(const b of SEC)b.setAttribute('aria-current',b===cur)},{passive:true});
 
 $('home').addEventListener('click',()=>close($('home')));
+// every page has its own address (#about, #technique-philosophy, #contact, #mystical-beings, #viazalka, #parallel-works),
+// so a reload, a shared link and back/forward land on the same page (old #technique / #philosophy go to Technique x Philosophy)
+const ROUTE={about:'about',technique:'technique-philosophy',contact:'contact'},SLUG=['mystical-beings','viazalka','parallel-works'],ALIAS={technique:'technique',philosophy:'technique'};
+function routeOf(h){h=h.replace(/^#/,'');for(const k in ROUTE)if(ROUTE[k]===h)return{v:k};if(ALIAS[h])return{v:ALIAS[h]};const s=SLUG.indexOf(h);return s>=0?{v:'works',s}:null}
+let routing=false;
+function setRoute(){if(routing)return;const h=view==null?'':'#'+(view==='works'?SLUG[cur]:ROUTE[view]);if(location.hash===h)return;history.pushState(null,'',location.pathname+location.search+h)}
+function goRoute(){const r=routeOf(location.hash);if(!r&&location.hash.length>1)return;   // #edit, #move, #impressum… are not pages
+  routing=true;try{if(!r)close();else{if(r.v==='works'){show(r.s);pick(r.s,null)}open(r.v,null)}}finally{routing=false}
+  if(r){const h='#'+(r.v==='works'?SLUG[r.s]:ROUTE[r.v]);if(location.hash!==h)history.replaceState(null,'',location.pathname+location.search+h)}
+  return r}
+addEventListener('popstate',goRoute);
 addEventListener('keydown',e=>{if(e.key==='Escape')close()});
 
 function frame(now){
@@ -1127,6 +1138,8 @@ function introDone(){
   body.classList.add('lit','s1','s2','s3','go');
   setTimeout(()=>body.classList.remove('intro'),3000);
 }
+// opened straight on a page's address: skip the home opening, the white page is already there and the text fades in gently
+if(routeOf(location.hash)){goRoute();paper=1;introDone()}
 enter().catch(e=>{console.error('intro',e);introDone()});
 setTimeout(introDone,10000);
 if(reduce)$('grain').style.animation='none';
