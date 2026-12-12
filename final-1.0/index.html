@@ -1166,9 +1166,10 @@ if(location.hash==='#edit')show(true);
 }
 /* ---------- mobile move editor: open with #move, drag elements; offsets kept in this browser and applied only at phone width; Copy settings gives them to Claude ---------- */
 {
-const T=[['.sig','Signature'],['.top','Top menu'],['.works-links li:nth-child(1)','Silent presence link'],['.works-links li:nth-child(2)','Viazalka link'],['.works-links li:nth-child(3)','Parallel works link'],['.foot','Footer'],['.mark','Logo'],['.wnav','Series menu (project pages)']];
+const T=[['.sig','Signature'],['.top','Top menu'],['.works-links li:nth-child(1)','Silent presence link'],['.works-links li:nth-child(2)','Viazalka link'],['.works-links li:nth-child(3)','Parallel works link'],['.foot > span','Copyright'],['#rightsBtn','Creator’s Rights · Impressum'],['.mark','Logo'],['.wnav','Series menu (project pages)']];
 const KEY='kg-mobile-moves',st=document.createElement('style');document.head.append(st);
 let M={};try{M=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
+for(const k in M)if(!T.some(([q])=>q===k))delete M[k];   // drop moves for elements that are no longer in the list
 const apply=()=>{st.textContent='@media (max-width:760px){'+Object.entries(M).map(([k,[x,y]])=>`${k}{translate:${x}px ${y}px}`).join('')+'}';
   try{localStorage.setItem(KEY,JSON.stringify(M))}catch(e){};if(G)requestAnimationFrame(()=>sigTexture())};
 const mv=$('mv'),msg=$('mvMsg');let on=false,d=null;
