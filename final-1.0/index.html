@@ -56,7 +56,7 @@ body.paper #closeBtn{display:block}
 .works-links li:nth-child(3){grid-column:3}
 .works-links button::before{content:"›";position:absolute;right:calc(100% + .5em);opacity:0;transform:translateX(-4px);transition:opacity .3s,transform .3s}
 .works-links button:hover::before,.works-links button:focus-visible::before,.works-links button[aria-current=true]::before{opacity:1;transform:none}
-body.paper .works-links{opacity:0;pointer-events:none}
+body.paper .works-links,body.away .works-links{opacity:0;pointer-events:none;transition:opacity .25s}
 
 .foot{position:fixed;left:var(--pad);right:var(--pad);bottom:var(--pad);display:flex;align-items:flex-end;gap:var(--footgap,63px);font-size:var(--footfs,11px);line-height:1.15;z-index:6;opacity:0;transition:opacity .8s,color .6s}
 body.go .foot{opacity:1}
@@ -159,8 +159,6 @@ body.sheet-on.on-works .wnav,body.sheet-on.on-works .wdesc{opacity:1;visibility:
 @media(max-width:760px){
   :root{--pad:20px}
   .sig{width:min(46vw,300px);top:22px}
-  .top{gap:12px;font-size:13px;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100vw - min(46vw,300px) - var(--pad)*3)}
-  .top{top:24px}
   .sheet{padding-top:110px;padding-bottom:120px}
   .works-links{grid-template-columns:1fr;row-gap:14px;top:50%}
   .works-links li:nth-child(n){justify-self:start}
@@ -174,12 +172,29 @@ body.sheet-on.on-works .wnav,body.sheet-on.on-works .wdesc{opacity:1;visibility:
   .col,.contactv{font-size:18px}
   .col p{text-align:left}
   .ex li{grid-template-columns:6.2em 1fr}
-  .stack{margin:0;width:auto}
-  .wnav{left:var(--pad);right:var(--pad);top:74px;gap:14px;font-size:13px}
+  .wnav{gap:16px;font-size:13px}
   .wnav button::before{display:none}
   .wnav button[aria-current=true]{text-decoration:underline;text-underline-offset:4px}
   .wdesc{display:none}
   }
+.wlead{display:none}
+/* tablets and small laptops: series menu gets its own row, images centred, text above them */
+@media(max-width:1180px){
+  :root{--galw:min(84vw,620px);--wl:calc((100vw - min(84vw,620px))/2)}
+  .wnav{top:calc(var(--pad) + 40px)}
+  body.on-works .sheet{padding-top:130px}
+  .wdesc{display:none}
+  .wlead{display:block;margin:0 0 40px;font-size:16px;line-height:1.35;text-align:justify}
+  .secnav{display:none}
+}
+@media(max-width:760px){
+  .top{left:var(--pad);right:var(--pad);top:calc(var(--pad) + min(10.2vw,68px) + 14px);justify-content:space-between;gap:0;font-size:13px;flex-wrap:nowrap;max-width:none}
+  .top button{min-height:24px}
+  :root{--galw:calc(100vw - 2*var(--pad));--wl:var(--pad)}
+  .wnav{top:calc(var(--pad) + min(10.2vw,68px) + 44px)}
+  .sheet{padding-top:140px}
+  body.on-works .sheet{padding-top:170px}
+}
 @media(prefers-reduced-motion:reduce){.grain{animation:none}}
 </style>
 </head>
@@ -675,7 +690,7 @@ function show(s){
   cur=s;const S=SERIES[s];
   $('desc').textContent=S.d;
   for(const b of $('sNav').querySelectorAll('button'))b.setAttribute('aria-current',+b.dataset.s===s);
-  $('stack').innerHTML=S.w.map(([f,t])=>{const m=t.match(/^(.*?),?\s*(\d{4})$/),name=m?m[1]:t,yr=m?m[2]:'';
+  $('stack').innerHTML=`<p class="wlead">${esc(S.d)}</p>`+S.w.map(([f,t])=>{const m=t.match(/^(.*?),?\s*(\d{4})$/),name=m?m[1]:t,yr=m?m[2]:'';
     return `<figure class="wfig"><img src="../img/${f}" alt="${esc(t)}" loading="lazy"><figcaption><span>${esc(name)}</span><span>${yr}</span>${S.buy===false?'<span></span>':`<a href="mailto:kinga.gradowska@gmail.com?subject=${encodeURIComponent(t)}">Available to purchase</a>`}</figcaption></figure>`}).join('');
 }
 $('sNav').addEventListener('click',e=>{const b=e.target.closest('button');if(b){show(+b.dataset.s);swap(+b.dataset.s,b);$('sheet').scrollTo({top:0,behavior:'smooth'})}});
@@ -844,6 +859,7 @@ for(const b of $('links').querySelectorAll('button')){
 let view=null,pO=[.5,.5];
 const from=el=>{if(!el)return;const r=el.getBoundingClientRect();pO=[(r.left+r.width/2)/innerWidth,(r.top+r.height/2)/innerHeight]};
 function open(v,el){
+  body.classList.add('away');
   view=v;for(const s of ['about','technique','philosophy','contact','works'])$('v-'+s).classList.toggle('on',s===v);
   body.classList.toggle('on-about',v==='about');body.classList.toggle('on-works',v==='works');
   for(const b of document.querySelectorAll('.top button[data-v]'))b.setAttribute('aria-current',b.dataset.v===v);
@@ -853,7 +869,7 @@ function open(v,el){
   if(!G){body.classList.add('paper','sheet-on');return}
 }
 function close(){
-  if(paperTo===0)return;paperTo=0;view=null;body.classList.remove('sheet-on');
+  if(paperTo===0)return;paperTo=0;view=null;body.classList.remove('sheet-on','away');
   for(const b of document.querySelectorAll('.top button[data-v]'))b.setAttribute('aria-current',false);
   if(!G)body.classList.remove('paper');
 }
