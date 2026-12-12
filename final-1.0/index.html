@@ -741,7 +741,11 @@ const body=document.body, cv=$('gl'), sigSvg=$('sigSvg');
 // the one photo, and the photo each series soaks in when you hover it
 // photos behind the home page: 0-2 are the first photo of each group, the rest are the next ones
 const BG=['../img/sp-om.jpg','../img/vz-home-3.jpg','../img/pw02.jpg','../img/home-2.jpg','../img/home-3.jpg','../img/vz-home-1.jpg','../img/vz-home-2.jpg','../img/pw01.jpg','../img/pw03.jpg'];
-const GROUP=[[0,3,4],[1,5,6],[2,7,8]]; // home / Silent presence, Viazalka Practice, Parallel works, each shown one by one
+// one photo per series per page load (alona, Dec 12): each visit moves every series on to its next photo, then wraps.
+// Silent presence starts with the pink mirrored work (home-2), then home-3, then sp-om.
+{const ORDER=[[3,4,0],[1,5,6],[2,7,8]];let n=0;try{n=+localStorage.getItem('kg-visit')||0;localStorage.setItem('kg-visit',String(n+1))}catch(e){}
+ const pickd=ORDER.map(o=>BG[o[n%o.length]]);BG.length=0;BG.push(...pickd)}
+const GROUP=[[0],[1],[2]]; // Silent presence (home), Viazalka Practice, Parallel works: this load's photo for each
 // a photo is only handed to the GPU once fully decoded (an undecoded image can upload as black)
 const load=src=>{const im=new Image();im.ok=false;im.src=src;im.dec=im.decode().then(()=>{im.ok=true},()=>new Promise(r=>{const f=()=>{im.ok=!!im.naturalWidth;r()};im.complete?f():im.addEventListener('load',f,{once:true})}));return im};
 const pics=BG.map(load);
@@ -937,10 +941,9 @@ function swap(s,el,d){
 // slideshow: the photos of the current group change one by one (home = the three home photos; hovering a series switches to its group)
 let lastHover=0,grp=0,gi=0;
 const pick=(g,el)=>{if(g!==grp){grp=g;gi=0}swap(GROUP[grp][gi],el)};
-const ALL=[0,1,2,3,5,7,4,6,8];let ai=0;   // phones: home background rotates through every series, one after another (alona, Dec 12)
+const ALL=[0,1,2];let ai=0;   // phones: home background rotates through this visit's photo of each series (alona, Dec 12)
 setInterval(()=>{if(body.classList.contains('intro')||paperTo!==0||performance.now()-lastHover<2500||mixT<1)return;
-  if(phoneMQ.matches){ai=(ai+1)%ALL.length;swap(ALL[ai],null,5200);return}
-  gi=(gi+1)%GROUP[grp].length;swap(GROUP[grp][gi],null,5200)},10000);
+  if(phoneMQ.matches){ai=(ai+1)%ALL.length;swap(ALL[ai],null,5200);return}},10000);   // desktop: no timed rotation, the photo changes per visit
 for(const b of $('links').querySelectorAll('button')){
   b.addEventListener('pointerenter',()=>{lastHover=performance.now();pick(+b.dataset.s,b)});
   // Parallel works: everything on the photo switches to a difference blend while it is hovered (alona, Dec 12)
