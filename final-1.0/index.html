@@ -80,7 +80,7 @@ body.paper .foot .mark{color:#fff}
 
 /* About: fixed section links on the left */
 .secnav{position:fixed;left:var(--pad);top:50%;transform:translateY(-50%);z-index:6;display:flex;flex-direction:column;align-items:flex-start;gap:var(--secgap,2px);font-size:var(--secfs,13px);opacity:0;visibility:hidden;transition:opacity .5s,visibility 0s .5s}
-body.sheet-on.on-about .secnav{opacity:1;visibility:visible;transition:opacity .9s}
+body.sheet-on.on-about #secNav,body.sheet-on.on-technique #secNav2{opacity:1;visibility:visible;transition:opacity .9s}
 .secnav button{position:relative;min-height:16px;text-align:left;color:#9a9a9a;transition:color .3s}
 body.paper .secnav button{color:#656565}
 body.paper .secnav button[aria-current=true],body.paper .secnav button:hover{color:#fff}
@@ -112,6 +112,7 @@ body.sheet-on .sheet{opacity:1;visibility:visible;transition:opacity .9s}
 .more h3{font-size:var(--h3fs,18px);line-height:1.2223;font-weight:400;margin:66px 0 11px}
 .more h2+h3{margin-top:0}
 .pagecol{margin-top:0}
+.pagecol+.pagecol{margin-top:140px}
 .pagecol .ph{margin:0 0 48px}
 .pagecol .ph+h3{margin-top:0;margin-bottom:33px}
 .pagecol h3+p{margin-top:0}
@@ -484,8 +485,7 @@ m-2877 -146 c17 -16 40 -33 51 -39 26 -16 10 -42 -45 -72 -56 -29 -61 -24 -61
 </svg></button></h1>
   <nav class="top ui" aria-label="Site">
     <button data-v="about">About</button>
-    <button data-v="technique">Technique</button>
-    <button data-v="philosophy">Philosophy</button>
+    <button data-v="technique">Technique x Philosophy</button>
     <button data-v="contact">Contact</button>
     <button id="closeBtn">Home</button>
   </nav>
@@ -496,6 +496,10 @@ m-2877 -146 c17 -16 40 -33 51 -39 26 -16 10 -42 -45 -72 -56 -29 -61 -24 -61
   <button data-t="sec-about" aria-current="true">About</button>
   <button data-t="sec-projects">Artistic projects</button>
   <button data-t="sec-exh">Exhibitions &amp; selected projects</button>
+</nav>
+<nav class="secnav ui" id="secNav2" aria-label="Technique x Philosophy sections">
+  <button data-t="sec-tech" aria-current="true">Technique</button>
+  <button data-t="sec-phil">Philosophy</button>
 </nav>
 
 <main>
@@ -558,8 +562,8 @@ m-2877 -146 c17 -16 40 -33 51 -39 26 -16 10 -42 -45 -72 -56 -29 -61 -24 -61
         </div>
       </div>
     </section>
-    <section class="about view" id="v-technique" aria-label="The technique">
-      <div class="col more pagecol">
+    <section class="about view" id="v-technique" aria-label="Technique x Philosophy">
+      <div class="col more pagecol" id="sec-tech">
         <figure class="ph"><img src="../img/vz09.jpg" alt="Detail of a Viazalka piece: braided rescued textiles, feathers and a mask" loading="lazy"></figure>
         <h3>An original language of connection.</h3>
         <p>Viazalka is an original textile-binding technique developed by Kinga Gradowska in 2016.</p>
@@ -570,9 +574,7 @@ m-2877 -146 c17 -16 40 -33 51 -39 26 -16 10 -42 -45 -72 -56 -29 -61 -24 -61
         <p>It is a multifunctional creation that invites interaction, movement and individual interpretation.</p>
         <p>More than an upcycling object, Viazalka is an exploration of how discarded matter can acquire a new identity, meaning and life.</p>
       </div>
-    </section>
-    <section class="about view" id="v-philosophy" aria-label="The philosophy">
-      <div class="col more pagecol">
+      <div class="col more pagecol" id="sec-phil">
         <figure class="ph"><img src="../img/vz03.jpg" alt="Kinga Gradowska wearing Viazalka against a coral wall" loading="lazy"></figure>
         <h3>Reconnection. Metamorphosis. Belonging.</h3>
         <h3>Reconnection</h3>
@@ -1000,8 +1002,8 @@ function owCheck(c){
 const from=el=>{if(!el)return;const r=el.getBoundingClientRect();pO=[(r.left+r.width/2)/innerWidth,(r.top+r.height/2)/innerHeight]};
 function open(v,el){
   body.classList.add('away');$('camAsk').classList.remove('open');
-  view=v;for(const s of ['about','technique','philosophy','contact','works'])$('v-'+s).classList.toggle('on',s===v);
-  body.classList.toggle('on-about',v==='about');body.classList.toggle('on-works',v==='works');body.classList.toggle('on-contact',v==='contact');
+  view=v;for(const s of ['about','technique','contact','works'])$('v-'+s).classList.toggle('on',s===v);
+  body.classList.toggle('on-about',v==='about');body.classList.toggle('on-technique',v==='technique');body.classList.toggle('on-works',v==='works');body.classList.toggle('on-contact',v==='contact');
   for(const b of document.querySelectorAll('.top button[data-v]'))b.setAttribute('aria-current',b.dataset.v===v);
   $('sheet').scrollTop=0;
   if(paperTo===1)return;
@@ -1016,8 +1018,9 @@ function close(el){
 for(const b of document.querySelectorAll('.top button[data-v]'))b.addEventListener('click',()=>open(b.dataset.v,b));
 $('closeBtn').addEventListener('click',()=>close($('closeBtn')));
 // About: section links scroll the page; the current one gets the arrow
-const SEC=[...$('secNav').querySelectorAll('button')];
-SEC.forEach(b=>b.addEventListener('click',()=>{const t=$(b.dataset.t),sh=$('sheet');sheetTo(b.dataset.t==='sec-about'?0:t.getBoundingClientRect().top+sh.scrollTop-150)}));
+// (Technique x Philosophy has its own pair: Technique, Philosophy)
+const SECS={about:[...$('secNav').querySelectorAll('button')],technique:[...$('secNav2').querySelectorAll('button')]};
+for(const L of Object.values(SECS))L.forEach((b,i)=>b.addEventListener('click',()=>{const t=$(b.dataset.t),sh=$('sheet');sheetTo(i===0?0:t.getBoundingClientRect().top+sh.scrollTop-150)}));
 // smooth scrolling on the inner pages: a wheel or trackpad flick glides with a soft start and a soft landing
 // (a critically damped spring, so it never bounces); touch keeps the phone's own scrolling, reduced motion keeps it plain
 const SH=$('sheet'),sMax=()=>Math.max(0,SH.scrollHeight-SH.clientHeight),SW=6.5;
@@ -1049,7 +1052,7 @@ addEventListener('wheel',e=>{
 },{passive:false});
 // anything else that moves the page (keys, scrollbar, a jump to the top) takes over from the glide
 SH.addEventListener('scroll',()=>{if(sRun&&Math.abs(SH.scrollTop-sSet)>3){sRun=0;sTw=null;sV=0}},{passive:true});
-$('sheet').addEventListener('scroll',()=>{if(view!=='about')return;let cur=SEC[0];for(const b of SEC)if($(b.dataset.t).getBoundingClientRect().top<innerHeight*.45)cur=b;for(const b of SEC)b.setAttribute('aria-current',b===cur)},{passive:true});
+$('sheet').addEventListener('scroll',()=>{const SEC=SECS[view];if(!SEC)return;let cur=SEC[0];for(const b of SEC)if($(b.dataset.t).getBoundingClientRect().top<innerHeight*.45)cur=b;for(const b of SEC)b.setAttribute('aria-current',b===cur)},{passive:true});
 
 $('home').addEventListener('click',()=>close($('home')));
 addEventListener('keydown',e=>{if(e.key==='Escape')close()});
