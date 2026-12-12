@@ -125,9 +125,8 @@ body.on-works .sheet{padding-top:var(--wtop,110px)}
 .wfig img{display:block;width:100%;height:auto;background:#f2f2f2}
 .wfig figcaption{display:grid;grid-template-columns:41.6% 1fr auto;margin-top:12px;font-size:var(--capfs,14px);line-height:1.3}
 .wfig figcaption a{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
-.wnav{position:fixed;left:var(--wl,30.83vw);width:var(--galw,47.9vw);top:calc(var(--pad) + var(--toptop,0px));display:grid;grid-template-columns:39.4% 1fr auto;align-items:center;font-size:var(--snavfs,18px);z-index:6;opacity:0;visibility:hidden;transition:opacity .5s,visibility 0s .5s}
+.wnav{position:fixed;left:var(--wl,30.83vw);top:calc(var(--pad) + var(--toptop,0px));display:flex;gap:var(--topgap,32px);align-items:center;font-size:var(--topfs,14px);z-index:6;opacity:0;visibility:hidden;transition:opacity .5s,visibility 0s .5s}
 .wnav button{position:relative;min-height:28px;text-align:left;justify-self:start}
-.wnav button:last-child{justify-self:end}
 .wnav button::before{content:"›";position:absolute;right:calc(100% + .5em);opacity:0;transition:opacity .3s}
 .wnav button[aria-current=true]::before,.wnav button:hover::before{opacity:1}
 .wdesc{position:fixed;left:var(--pad);bottom:var(--descb,118px);width:var(--descw,min(266px,18.5vw));margin:0;font-size:var(--descfs,17px);line-height:1.35;text-align:justify;z-index:6;opacity:0;visibility:hidden;transition:opacity .5s,visibility 0s .5s}
@@ -176,7 +175,7 @@ body.sheet-on.on-works .wnav,body.sheet-on.on-works .wdesc{opacity:1;visibility:
   .col p{text-align:left}
   .ex li{grid-template-columns:6.2em 1fr}
   .stack{margin:0;width:auto}
-  .wnav{left:var(--pad);right:var(--pad);width:auto;top:74px;font-size:15px;grid-template-columns:auto auto auto;justify-content:space-between}
+  .wnav{left:var(--pad);right:var(--pad);top:74px;gap:14px;font-size:13px}
   .wnav button::before{display:none}
   .wnav button[aria-current=true]{text-decoration:underline;text-underline-offset:4px}
   .wdesc{display:none}
@@ -995,7 +994,6 @@ const F=[
  ['--smallfs','Contact details text',8,30,'.small'],
  ['Works page'],
  ['--galw','Image column width',200,1400,'.stack'],
- ['--snavfs','Series names',8,40,'.wnav'],
  ['--capfs','Captions',8,30,'.wfig figcaption'],
  ['--descfs','Left text',8,30,'.wdesc'],
  ['--wgap','Space between images',0,300],
