@@ -36,6 +36,8 @@ body:not(.s1) .sig{opacity:0}
 body:not(.s2) .top,body:not(.s3) .works-links{opacity:0;pointer-events:none}
 .top{transition:opacity 1.2s}
 body.intro .works-links{transition:opacity 1.2s}
+/* after the loading ink fills the screen, the page comes in with one long soft fade */
+body.intro .sig,body.intro .top,body.intro .works-links,body.intro .foot{transition:opacity 2.8s cubic-bezier(.45,0,.25,1)!important}
 /* text over the photo */
 .ui{color:#fff;transition:color .6s}
 body.paper .ui{color:#fff;mix-blend-mode:difference}
@@ -1125,9 +1127,9 @@ async function enter(){
   if(G)veil.style.opacity=0;
   const opened=new Promise(res=>{const f=()=>{const t=Math.min(1,(performance.now()-vs)/VD),e=1-(1-t)**3;if(G)inkIn=t<1?(t<.5?2*t*t:1-(-2*t+2)**2/2):1;else veil.style.setProperty('--r',(-40+130*e)+'vmax');t<1?requestAnimationFrame(f):(veil.style.opacity=0,res())};requestAnimationFrame(f)});
   await wait(G?3300:2400);body.classList.add('s1','s2','s3','go');
-  {const s=performance.now(),f=()=>{const t=Math.min(1,(performance.now()-s)/(reduce?1:1600));sigOn=t*t*(3-2*t);if(t<1)requestAnimationFrame(f)};requestAnimationFrame(f)} // the signature drawn in the picture fades in with the rest, never pops
+  {const s=performance.now(),f=()=>{const t=Math.min(1,(performance.now()-s)/(reduce?1:2800));sigOn=t<.5?4*t*t*t:1-(-2*t+2)**3/2;if(t<1)requestAnimationFrame(f)};requestAnimationFrame(f)} // the signature drawn in the picture fades in with the rest, never pops
   await opened;
-  await wait(1300);body.classList.remove('intro');sc.remove();
+  await wait(3000);body.classList.remove('intro');sc.remove();
   await swirl;boost=0;pics.slice(1).forEach(p=>p.decode().catch(()=>{}));
 }
 G=initGL();
