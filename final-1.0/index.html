@@ -247,7 +247,7 @@ body.moving .mvt.mvon{outline:2px solid #d6127e}
      signature centred under it, series links centred on one axis, footer legal text on one line */
   :root{--sigw:min(55.2vw,360px);--sigh:calc(var(--sigw)*.2258);--menuh:24px;--gap:18px;
         --chrome:calc(var(--pad) + var(--menuh) + var(--gap) + var(--sigh))}   /* bottom of the signature */
-  .top{top:var(--pad);font-size:18px;line-height:var(--menuh)}
+  .top{top:var(--pad);font-size:16px;line-height:var(--menuh)}   /* 11% smaller than 18px (alona, Dec 12) */
   .top button{min-height:var(--menuh)}
   .sig{width:var(--sigw);left:calc((100vw - var(--sigw))/2);top:calc(var(--pad) + var(--menuh) + var(--gap))}
   .works-links{justify-items:center;text-align:center;row-gap:0;font-size:18px}
@@ -261,7 +261,8 @@ body.moving .mvt.mvon{outline:2px solid #d6127e}
   body.on-works .sheet{padding-top:calc(var(--chrome) + var(--gap) + 2*var(--menuh) + 40px)}
   .col,.contactv,.ex{width:100%}
   .stack{margin-left:0;width:100%}
-  .foot{display:grid;grid-template-columns:auto 1fr;align-items:baseline;column-gap:12px;row-gap:14px;font-size:clamp(8px,2.5vw,11px);white-space:nowrap}
+  .foot{display:grid;grid-template-columns:1fr;justify-items:end;row-gap:12px;font-size:clamp(8px,2.5vw,11px);white-space:nowrap}
+  #rightsBtn{order:1}.mark{order:2}.foot > span{order:3}   /* copyright sits under the logo at the very bottom (alona, Dec 12) */
   .foot > span br{display:none}
   #rightsBtn{justify-self:end}
   .mark{grid-column:1/-1;justify-self:end;width:65px;margin:0}   /* 10% smaller than 72px */
