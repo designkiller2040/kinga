@@ -38,6 +38,9 @@ body.intro .works-links{transition:opacity 1.2s}
 /* text over the photo */
 .ui{color:#fff;transition:color .6s}
 body.paper .ui{color:#fff;mix-blend-mode:difference}
+/* while the white ink spreads, each fixed item turns black the moment the white under it arrives */
+body:not(.paper) .ow{color:#000!important;transition:none!important}
+body.paper .ow{transition:none!important}
 .sig{position:fixed;left:var(--pad);top:calc(var(--pad) + var(--sigtop,4.5px));width:var(--sigw,clamp(200px,18.7vw,400px));margin:0;z-index:6}
 .sig button{display:block;width:100%;cursor:default}
 body.paper .sig button{cursor:pointer}
@@ -502,7 +505,7 @@ m-2877 -146 c17 -16 40 -33 51 -39 26 -16 10 -42 -45 -72 -56 -29 -61 -24 -61
         <h2>Contact</h2>
         <p class="lead">Let’s reconnect.</p>
         <p class="small">For exhibitions, collaborations, commissions and inquiries:</p>
-        <p class="small">Kinga Gradowska<br>Berlin / Poland<br>Instagram: <a href="https://www.instagram.com/hipihapi/">@HIPIHAPI</a><br>Email: <a href="mailto:kinga.gradowska@gmail.com">kinga.gradowska@gmail.com</a><br><a href="https://www.viazalka.com">www.viazalka.com</a></p>
+        <p class="small">Kinga Gradowska<br>Berlin / Poland<br>Instagram: <a href="https://www.instagram.com/hipihapi/">@HIPIHAPI</a><br>Email: <a href="mailto:kinga.gradowska@gmail.com">kinga.gradowska@gmail.com</a></p>
         </div>
       </div>
     </section>
@@ -536,7 +539,7 @@ m-2877 -146 c17 -16 40 -33 51 -39 26 -16 10 -42 -45 -72 -56 -29 -61 -24 -61
     <section class="contactv view" id="v-contact" aria-label="Contact">
       <p class="lead">Let’s reconnect.</p>
         <p class="small">For exhibitions, collaborations, commissions and inquiries:</p>
-        <p class="small">Kinga Gradowska<br>Berlin / Poland<br>Instagram: <a href="https://www.instagram.com/hipihapi/">@HIPIHAPI</a><br>Email: <a href="mailto:kinga.gradowska@gmail.com">kinga.gradowska@gmail.com</a><br><a href="https://www.viazalka.com">www.viazalka.com</a></p>
+        <p class="small">Kinga Gradowska<br>Berlin / Poland<br>Instagram: <a href="https://www.instagram.com/hipihapi/">@HIPIHAPI</a><br>Email: <a href="mailto:kinga.gradowska@gmail.com">kinga.gradowska@gmail.com</a></p>
     </section>
     <section class="works view" id="v-works" aria-label="Works">
       <div class="stack" id="stack"></div>
@@ -917,6 +920,20 @@ for(const b of $('links').querySelectorAll('button')){
 
 // pages: the photo dissolves into white from the link you clicked, then the page fades in; closing shrinks it back
 let view=null,pO=[.5,.5];
+// while a page opens or closes, read the drawn picture under each fixed item: on white ink it turns black
+const OW='.top button,.sig,.foot > span,#rightsBtn,.mark',px4=new Uint8Array(4);let owOn=false;
+function owCheck(c){
+  const live=paper>.001&&paper<.999;
+  if(!live&&!owOn)return;owOn=live;
+  for(const el of document.querySelectorAll(OW)){
+    if(!live){el.classList.toggle('ow',paperTo===1);continue}
+    const r=el.getBoundingClientRect();if(!r.width)continue;let w=0;
+    const y=el.classList.contains('sig')?r.bottom+6:r.top+r.height/2;   // the signature's own letters are drawn into the picture, so look just under it
+    for(const fx of [.2,.5,.8]){   // three points across the item; white when most of them are
+      c.readPixels(Math.round((r.left+r.width*fx)*K),Math.round(cv.height-y*K),1,1,c.RGBA,c.UNSIGNED_BYTE,px4);
+      if(px4[0]+px4[1]+px4[2]>3*215)w++}
+    el.classList.toggle('ow',w>=2)}
+}
 const from=el=>{if(!el)return;const r=el.getBoundingClientRect();pO=[(r.left+r.width/2)/innerWidth,(r.top+r.height/2)/innerHeight]};
 function open(v,el){
   body.classList.add('away');$('camAsk').classList.remove('open');
@@ -953,7 +970,7 @@ function frame(now){
   body.classList.toggle('sheet-on',paperTo===1&&paper>.93);
   body.classList.toggle('paper',paper>.55);
   c.uniform2f(U.pO,pO[0]*cv.width,pO[1]*cv.height);
-  if(paper>=1&&paperTo===1){c.uniform1f(U.pR,1);c.drawArrays(c.TRIANGLE_STRIP,0,4);return}
+  if(paper>=1&&paperTo===1){c.uniform1f(U.pR,1);c.drawArrays(c.TRIANGLE_STRIP,0,4);owCheck(c);return}
   // photos
   if(mixT<1)mixT=reduce?1:Math.min(1,(now-mixS)/mixD);
   if(!bind(0,shown)){bind(0,0)}
@@ -967,7 +984,7 @@ function frame(now){
   c.uniform1f(U.warp,reduce?0:Math.min(.8,kick+.35*pMid+.3*swapMid));
   hx+=(tx0-hx)*.08;hy+=(ty0-hy)*.08;c.uniform2f(U.head,reduce?0:hx,reduce?0:hy);
   c.uniform1f(U.smear,reduce?0:Math.min(1.6,smearBase*.4+stir*1.4+boost+.35*pMid+.6*swapMid+.03*Math.sin(T*.5)));   // calm at rest, the mouse stirs it
-  c.drawArrays(c.TRIANGLE_STRIP,0,4);
+  c.drawArrays(c.TRIANGLE_STRIP,0,4);owCheck(c);
 }
 addEventListener('pointermove',e=>{if(lastP){const v=Math.hypot(e.clientX-lastP[0],e.clientY-lastP[1]);stir=Math.min(.8,stir+v*.0025)}lastP=[e.clientX,e.clientY]});
 // the page itself never scrolls: a wheel or swipe on the photo bends the lens instead
