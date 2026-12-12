@@ -24,7 +24,7 @@ body.go .grain{opacity:.2}
 /* loading screen */
 .veil{position:fixed;inset:0;background:radial-gradient(circle at 50% 50%,rgba(0,0,0,0) var(--r,-40vmax),#000 calc(var(--r,-40vmax) + 26vmax));z-index:5;pointer-events:none}
 /* centred signature that writes itself first, then hands over to the top-left one */
-.sigc{position:fixed;left:50%;top:50%;width:min(62vw,560px);aspect-ratio:3100/700;translate:-50% -50%;color:#fff;z-index:7;pointer-events:none;transition:opacity .9s ease,filter .9s ease}
+.sigc{position:fixed;left:50%;top:50%;width:min(62vw,560px);aspect-ratio:3100/700;translate:-50% -50%;color:#fff;z-index:7;pointer-events:none;transition:opacity 1.4s ease,filter 1.4s ease}
 .sigc svg,.sigc canvas{display:block;width:100%;height:100%}
 .sigc.clip{clip-path:inset(-10% 100% -10% 0);transition:clip-path 2.4s cubic-bezier(.6,.05,.3,1),opacity .9s ease,filter .9s ease}
 body.write .sigc.clip{clip-path:inset(-10% -2% -10% 0)}
@@ -997,9 +997,8 @@ async function enter(){
   const ready=G?pics[0].decode().catch(()=>{}):new Promise(r=>{const i=new Image();i.onload=i.onerror=r;i.src=BG[0]});
   await wait(300);
   const written=reduce?Promise.resolve():penWrite(sc,2800).catch(()=>{sc.innerHTML=$('sigSvg').outerHTML.replace(' id="sigSvg"','');sc.classList.add('clip');sc.offsetWidth;body.classList.add('write');return wait(2400)});
-  await Promise.all([ready,written.then(()=>wait(1100))]);
-  body.classList.add('wrote');
-  await wait(450);
+  await Promise.all([ready,written.then(()=>wait(500))]);
+  wait(1300).then(()=>body.classList.add('wrote')); // the photo starts spreading under the signature; it fades out while the ink grows
   let swirl=Promise.resolve();
   if(G){
     bind(0,0);bind(2,0);boost=1.3;
