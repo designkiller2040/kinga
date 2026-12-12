@@ -731,7 +731,7 @@ const legalHash=()=>{const h=location.hash.slice(1);if(h==='impressum'||h==='pri
 const FS=`precision highp float;
 uniform sampler2D tex,prevT,sigT;
 uniform vec2 res,img,imgP,inkO,pO;
-uniform float time,pR,sigA,breathe,k,smear,warp,mixT,pInv;
+uniform float time,pR,sigA,breathe,k,smear,warp,mixT,pInv,inkIn;
 uniform vec2 head;   // viewer's head (or mouse) in -1..1
 vec2 cover(vec2 q,vec2 im){q=res*.5+(q-res*.5)/breathe;float s=max(res.x/im.x,res.y/im.y);vec2 sz=im*s;return clamp((q-(res-sz)*.5)/sz,.001,.999);}
 float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
@@ -813,6 +813,14 @@ void main(){
   vec4 s=texture2D(sigT,q/res);
   col=mix(col,vec3(1.),s.g*sigA);
   col=mix(col,vec3(1.),pm);
+  // loading: the photo spreads out of the black from the centre like ink dropped in water
+  if(inkIn<.999){
+    float fd=length((q-res*.5)/res.y)*.75+(flow(q,7.)-.5)*1.1+(fbm(q/(res.y*.07)+vec2(time*.15,-time*.1))-.5)*.14;
+    float R=inkIn*2.2-.45;
+    float m=1.-smoothstep(R-.035*k,R+.035*k,fd);
+    float halo=(1.-smoothstep(R-.25,R+.02,fd))*.35;   // a faint cloud runs just ahead of the edge
+    col*=max(m,halo*(1.-m)*smoothstep(.4,.75,flow(q*1.7,2.)));
+  }
   gl_FragColor=vec4(col,1.);
 }`;
 let G=null;
@@ -827,7 +835,7 @@ function initGL(){
     c.bindBuffer(c.ARRAY_BUFFER,c.createBuffer());c.bufferData(c.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),c.STATIC_DRAW);
     const loc=c.getAttribLocation(pr,'p');c.enableVertexAttribArray(loc);c.vertexAttribPointer(loc,2,c.FLOAT,false,0,0);
     c.activeTexture(c.TEXTURE1);c.bindTexture(c.TEXTURE_2D,c.createTexture());texParams(c);
-    const U={};for(const u of ['tex','prevT','sigT','res','img','imgP','inkO','pO','time','pR','sigA','breathe','k','smear','warp','mixT','head','pInv'])U[u]=c.getUniformLocation(pr,u);
+    const U={};for(const u of ['tex','prevT','sigT','res','img','imgP','inkO','pO','time','pR','sigA','breathe','k','smear','warp','mixT','head','pInv','inkIn'])U[u]=c.getUniformLocation(pr,u);
     c.uniform1i(U.tex,0);c.uniform1i(U.sigT,1);c.uniform1i(U.prevT,2);
     return {c,U};
   }catch(e){console.warn(e);return null}
@@ -858,7 +866,7 @@ function bind(unit,i){const t=tx(i);if(!t)return false;const c=G.c;c.activeTextu
 
 /* state */
 let hx=0,hy=0,tx0=0,ty0=0,headSrc='mouse',stir=0,boost=0,kick=0,lastP=null,t0=performance.now();
-let shown=0,prev=0,mixT=1,mixS=0,mixD=1700,ink=[.5,.5];
+let shown=0,prev=0,mixT=1,mixS=0,mixD=1700,ink=[.5,.5],inkIn=1,sigOn=1;
 let paper=0,paperTo=0;    // 0 = photo, 1 = white page
 const smearBase=.35;
 const ease=t=>t<.5?4*t*t*t:1-(-2*t+2)**3/2;
@@ -925,7 +933,7 @@ function frame(now){
   if(!bind(2,mixT<1?prev:shown))bind(2,0);
   const swapMid=mixT<1?Math.sin(Math.PI*mixT):0,pMid=Math.sin(Math.PI*pe);
   c.uniform1f(U.mixT,mixT);c.uniform2f(U.inkO,ink[0]*cv.width,ink[1]*cv.height);
-  c.uniform1f(U.time,T);c.uniform1f(U.pR,pe);c.uniform1f(U.pInv,paperTo===0?1:0);c.uniform1f(U.sigA,1-pe);
+  c.uniform1f(U.time,T);c.uniform1f(U.pR,pe);c.uniform1f(U.pInv,paperTo===0?1:0);c.uniform1f(U.sigA,(1-pe)*sigOn);c.uniform1f(U.inkIn,inkIn);
   c.uniform1f(U.breathe,reduce?1:1.035-.035*Math.cos(T*Math.PI*2/20));
   stir*=.94;kick*=.95;
   // the gentle fisheye: a scroll or swipe bends it, a page change or a new photo pushes through it
@@ -982,17 +990,18 @@ async function enter(){
     const s=performance.now(),D=reduce?1:4200;
     swirl=new Promise(res=>{const f=n=>{const t=Math.min(1,(n-s)/D);boost=1.3*(1-ease(t));t<1?requestAnimationFrame(f):res()};requestAnimationFrame(f)});
   }
-  body.classList.add('lit'); // the photo opens out from the centre
-  const veil=document.querySelector('.veil'),vs=performance.now(),VD=reduce?1:2600;
-  const opened=new Promise(res=>{const f=()=>{const t=Math.min(1,(performance.now()-vs)/VD),e=1-(1-t)**3;veil.style.setProperty('--r',(-40+130*e)+'vmax');t<1?requestAnimationFrame(f):(veil.style.opacity=0,res())};requestAnimationFrame(f)});
-  await wait(1900);body.classList.add('s1','s2','s3','go');
+  body.classList.add('lit'); // the photo spreads out from the centre like ink in water (WebGL), or opens in a soft circle without it
+  const veil=document.querySelector('.veil'),vs=performance.now(),VD=reduce?1:G?3200:2600;
+  if(G)veil.style.opacity=0;
+  const opened=new Promise(res=>{const f=()=>{const t=Math.min(1,(performance.now()-vs)/VD),e=1-(1-t)**3;if(G)inkIn=t<1?(t<.5?2*t*t:1-(-2*t+2)**2/2):1;else veil.style.setProperty('--r',(-40+130*e)+'vmax');t<1?requestAnimationFrame(f):(veil.style.opacity=0,res())};requestAnimationFrame(f)});
+  await wait(G?2800:1900);sigOn=1;body.classList.add('s1','s2','s3','go');
   await opened;
   await wait(1300);body.classList.remove('intro');sc.remove();
   await swirl;boost=0;pics.slice(1).forEach(p=>p.decode().catch(()=>{}));
 }
 G=initGL();
 size();
-if(G){body.classList.add('gl');G.c.uniform1f(G.U.mixT,1)}
+if(G){body.classList.add('gl');G.c.uniform1f(G.U.mixT,1);inkIn=reduce?1:0;sigOn=reduce?1:0}
 else{ // no WebGL: plain photo behind, swapping on hover
   const s=document.createElement('style');s.textContent=`.back{background:#111 url(${BG[0]}) center/cover;opacity:1!important;transition:background-image .6s}.sheet{background:#fff}body.paper .back{opacity:0!important}`;document.head.append(s);
   for(const b of $('links').querySelectorAll('button'))b.addEventListener('pointerenter',()=>$('back').style.backgroundImage=`url(${BG[+b.dataset.s]})`);
