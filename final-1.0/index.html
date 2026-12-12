@@ -23,6 +23,11 @@ body.go .grain{opacity:.2}
 
 /* loading screen */
 .veil{position:fixed;inset:0;background:#000;z-index:5;pointer-events:none;transition:opacity 2.8s cubic-bezier(.45,0,.2,1)}
+/* centred signature that writes itself first, then hands over to the top-left one */
+.sigc{position:fixed;left:50%;top:50%;width:min(62vw,560px);translate:-50% -50%;color:#fff;z-index:7;pointer-events:none;clip-path:inset(-10% 100% -10% 0);transition:clip-path 2.4s cubic-bezier(.6,.05,.3,1),opacity .9s ease,filter .9s ease}
+.sigc svg{display:block;width:100%;height:auto}
+body.write .sigc{clip-path:inset(-10% -2% -10% 0)}
+body.wrote .sigc{opacity:0;filter:blur(6px)}
 body.lit .veil{opacity:0}
 body.intro.gl .sig svg{opacity:1;transition:none}
 body:not(.s1) .sig{opacity:0}
@@ -916,13 +921,16 @@ let tY=null;
 addEventListener('touchstart',e=>{tY=e.touches[0].clientY},{passive:true});
 addEventListener('touchmove',e=>{if(paperTo||tY==null)return;const y=e.touches[0].clientY;kick=Math.min(.6,kick+Math.abs(y-tY)*.004);tY=y},{passive:true});
 
-// loading: black screen, her signature first, then the photo rises out of the dark, then the rest of the page
+// loading: black screen, her signature writes itself in the centre, fades, then the photo rises and the page (signature top-left) comes in together
 const wait=ms=>new Promise(r=>setTimeout(r,reduce?0:ms));
 async function enter(){
   body.classList.add('intro');
-  await wait(350);body.classList.add('s1');
+  const sc=document.createElement('div');sc.className='sigc';sc.setAttribute('aria-hidden','true');sc.innerHTML=$('sigSvg').outerHTML.replace(' id="sigSvg"','');body.append(sc);
   const ready=G?pics[0].decode().catch(()=>{}):new Promise(r=>{const i=new Image();i.onload=i.onerror=r;i.src=BG[0]});
-  await Promise.all([ready,wait(1600)]);
+  await wait(300);body.classList.add('write');
+  await Promise.all([ready,wait(2400+1300)]);
+  body.classList.add('wrote');
+  await wait(350);
   let swirl=Promise.resolve();
   if(G){
     bind(0,0);bind(2,0);boost=1.3;
@@ -930,10 +938,8 @@ async function enter(){
     swirl=new Promise(res=>{const f=n=>{const t=Math.min(1,(n-s)/D);boost=1.3*(1-ease(t));t<1?requestAnimationFrame(f):res()};requestAnimationFrame(f)});
   }
   body.classList.add('lit');
-  await wait(1700);body.classList.add('s2');
-  await wait(450);body.classList.add('s3');
-  await wait(450);body.classList.add('go');
-  await wait(900);body.classList.remove('intro');
+  await wait(1100);body.classList.add('s1','s2','s3','go');
+  await wait(1300);body.classList.remove('intro');sc.remove();
   await swirl;boost=0;pics.slice(1).forEach(p=>p.decode().catch(()=>{}));
 }
 G=initGL();
