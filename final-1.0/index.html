@@ -1017,7 +1017,19 @@ if(reduce)$('grain').style.animation='none';
 
 /* ---------- head tracking: camera if allowed, otherwise the mouse (or the phone's tilt) stands in ---------- */
 addEventListener('pointermove',e=>{if(headSrc!=='mouse')return;tx0=(e.clientX/innerWidth)*2-1;ty0=(e.clientY/innerHeight)*2-1});
-addEventListener('deviceorientation',e=>{if(headSrc==='camera'||e.gamma==null)return;headSrc='tilt';tx0=Math.max(-1,Math.min(1,e.gamma/30));ty0=Math.max(-1,Math.min(1,(e.beta-45)/30))});
+// phones and tablets: no camera, the view tilts with the device (relative to how it is held; the rest angle slowly follows)
+const TOUCH=matchMedia('(pointer:coarse)').matches;
+let tb=null;
+addEventListener('deviceorientation',e=>{if(headSrc==='camera'||e.gamma==null||e.beta==null)return;headSrc='tilt';
+  const a=((screen.orientation&&screen.orientation.angle)||window.orientation||0)%360;
+  let x=e.gamma,y=e.beta;if(a===90||a===-270){x=e.beta;y=-e.gamma}else if(a===270||a===-90){x=-e.beta;y=e.gamma}
+  if(!tb)tb=[x,y];tb[0]+=(x-tb[0])*.004;tb[1]+=(y-tb[1])*.004;
+  const c=v=>Math.max(-1,Math.min(1,v));tx0=c((x-tb[0])/20);ty0=c((y-tb[1])/20)});
+// iOS only sends tilt after the visitor allows it, which has to be asked from a tap
+if(TOUCH&&window.DeviceOrientationEvent&&typeof DeviceOrientationEvent.requestPermission==='function'){
+  const ask=()=>{DeviceOrientationEvent.requestPermission().catch(()=>{});removeEventListener('touchend',ask)};
+  addEventListener('touchend',ask,{once:true});
+}
 const note=document.createElement('p');note.className='camnote';document.body.append(note);
 const say=(t,ms=4200)=>{note.textContent=t;note.classList.add('on');clearTimeout(say.t);say.t=setTimeout(()=>note.classList.remove('on'),ms)};
 let camStream=null;
@@ -1047,7 +1059,7 @@ async function startCam(){
  $('camYes').addEventListener('click',()=>{mark();hide();startCam()});
  $('camNo').addEventListener('click',()=>{mark();hide()});
  $('camClose').addEventListener('click',()=>{mark();hide()});
- if(!asked&&!reduce&&navigator.mediaDevices)setTimeout(()=>{if(!paperTo&&!panel.classList.contains('open'))ask.classList.add('open')},9000);
+ if(!TOUCH&&!asked&&!reduce&&navigator.mediaDevices)setTimeout(()=>{if(!paperTo&&!panel.classList.contains('open'))ask.classList.add('open')},9000);
  $('rightsBtn').addEventListener('click',hide);}
 
 /* ---------- size editor: sliders write CSS variables, kept in this browser; Copy settings gives them to Claude ---------- */
