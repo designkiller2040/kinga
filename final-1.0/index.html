@@ -243,22 +243,36 @@ body.moving .mvt.mvon{outline:2px solid #d6127e}
   .wnav{top:calc(var(--pad) + min(10.2vw,68px) + 44px)}
   .sheet{padding-top:140px}
   body.on-works .sheet{padding-top:170px}
-  /* phone layout (alona, Dec 12): menu at the very top, signature centred under it, series links centred, footer text on one line */
-  .top{top:var(--pad)}
-  .sig{--sigw:min(46vw,300px);width:var(--sigw);left:calc((100vw - var(--sigw))/2);top:calc(var(--pad) + 42px)}
-  .works-links{justify-items:center;text-align:center;row-gap:0}
+  /* phone layout (alona, Dec 12): one grid for every page = the screen edges minus --pad; menu at the very top,
+     signature centred under it, series links centred on one axis, footer legal text on one line */
+  :root{--sigw:min(55.2vw,360px);--sigh:calc(var(--sigw)*.2258);--menuh:24px;--gap:18px;
+        --chrome:calc(var(--pad) + var(--menuh) + var(--gap) + var(--sigh))}   /* bottom of the signature */
+  .top{top:var(--pad);font-size:18px;line-height:var(--menuh)}
+  .top button{min-height:var(--menuh)}
+  .sig{width:var(--sigw);left:calc((100vw - var(--sigw))/2);top:calc(var(--pad) + var(--menuh) + var(--gap))}
+  .works-links{justify-items:center;text-align:center;row-gap:0;font-size:18px}
   .works-links button{min-height:35px}   /* 30% tighter than before (50px -> 35px per link) */
   .works-links li:nth-child(n){justify-self:center}
-  .wnav{left:var(--pad);right:var(--pad);justify-content:center;white-space:nowrap;gap:clamp(10px,4vw,16px);font-size:clamp(11px,3.4vw,13px);top:calc(var(--pad) + 42px + min(46vw,300px)*.2258 + 18px)}
-  .sheet{padding-top:calc(var(--pad) + 42px + min(46vw,300px)*.2258 + 40px)}
-  body.on-works .sheet{padding-top:calc(var(--pad) + 42px + min(46vw,300px)*.2258 + 72px)}
+  .works-links small{position:absolute;left:100%;top:50%;transform:translateY(-36%);margin-left:.6em;line-height:1;white-space:nowrap}
+  .works-links button{align-items:center}   /* years hang to the right so the names share the signature's centre line */
+  .wnav{left:var(--pad);right:var(--pad);justify-content:center;flex-wrap:wrap;gap:4px 18px;font-size:18px;white-space:nowrap;top:calc(var(--chrome) + var(--gap))}
+  .wnav button{min-height:var(--menuh)}
+  .sheet{padding:calc(var(--chrome) + 40px) var(--pad) 140px}
+  body.on-works .sheet{padding-top:calc(var(--chrome) + var(--gap) + 2*var(--menuh) + 40px)}
+  .col,.contactv,.ex{width:100%}
+  .stack{margin-left:0;width:100%}
   .foot{display:grid;grid-template-columns:auto 1fr;align-items:baseline;column-gap:12px;row-gap:14px;font-size:clamp(8px,2.5vw,11px);white-space:nowrap}
   .foot > span br{display:none}
   #rightsBtn{justify-self:end}
-  .mark{grid-column:1/-1;justify-self:end;width:72px;margin:0}
-  /* all main texts 18px on phones (alona, Dec 12) */
-  .col .small,.contactv .small,.contact,.ex,.more h2,.wlead{font-size:18px;line-height:1.35}
+  .mark{grid-column:1/-1;justify-self:end;width:65px;margin:0}   /* 10% smaller than 72px */
+  /* all texts 18px on phones (alona, Dec 12); the one-line footer legal text is the exception */
+  .col,.contactv,.col .small,.contactv .small,.contact,.ex,.more h2,.more h3,.wlead,.wfig figcaption,.panel,.panel h4,.panel .ask button,.camnote{font-size:18px;line-height:1.35}
   .ex li{grid-template-columns:3.2em 1fr}
+  .wfig figcaption{grid-template-columns:1fr auto;row-gap:2px}
+  /* About, Technique, Philosophy, Contact: fixed chrome slides away while scrolling down, back on scrolling up */
+  body.sheet-on:not(.on-works) .top,body.sheet-on:not(.on-works) .sig,body.sheet-on:not(.on-works) .foot{transition:opacity .45s ease,transform .45s cubic-bezier(.3,.7,.3,1),color .6s}
+  body.chrome-off .top,body.chrome-off .sig{opacity:0;transform:translateY(-14px);pointer-events:none}
+  body.chrome-off .foot{opacity:0;transform:translateY(14px);pointer-events:none}
 }
 @media(prefers-reduced-motion:reduce){.grain{animation:none}}
 </style>
@@ -950,7 +964,15 @@ function swap(s,el,d){
 // slideshow: the photos of the current group change one by one (home = the three home photos; hovering a series switches to its group)
 let lastHover=0,grp=0,gi=0;
 const pick=(g,el)=>{if(g!==grp){grp=g;gi=0}swap(GROUP[grp][gi],el)};
-const ALL=[0,1,2];let ai=0;   // phones: home background rotates through this visit's photo of each series (alona, Dec 12)
+const ALL=[0,1];let ai=0;   // phones: home background rotates through this visit's Mystical Beings + Viazalka photos (alona, Dec 12: no Parallel works rotation on phones)
+// phones, About / Technique / Philosophy / Contact: fixed chrome hides while scrolling down, comes back on scrolling up
+{const sh=$('sheet');let last=0,acc=0;
+ sh.addEventListener('scroll',()=>{const y=sh.scrollTop,d=y-last;last=y;
+   if(!phoneMQ.matches||!body.classList.contains('sheet-on')||body.classList.contains('on-works')){body.classList.remove('chrome-off');acc=0;return}
+   if(y<40){body.classList.remove('chrome-off');acc=0;return}
+   acc=(Math.sign(d)===Math.sign(acc)?acc:0)+d;           // small finger jitters don't flip it
+   if(acc>12)body.classList.add('chrome-off');else if(acc<-12)body.classList.remove('chrome-off')},{passive:true});
+ new MutationObserver(()=>{if(body.classList.contains('chrome-off')&&(!body.classList.contains('sheet-on')||body.classList.contains('on-works')))body.classList.remove('chrome-off')}).observe(body,{attributes:true,attributeFilter:['class']})}
 setInterval(()=>{if(body.classList.contains('intro')||paperTo!==0||performance.now()-lastHover<2500||mixT<1)return;
   if(phoneMQ.matches){ai=(ai+1)%ALL.length;swap(ALL[ai],null,5200);return}},10000);   // desktop: no timed rotation, the photo changes per visit
 for(const b of $('links').querySelectorAll('button')){
@@ -1277,7 +1299,7 @@ if(location.hash==='#edit')show(true);
 /* ---------- mobile move editor: open with #move, drag elements; offsets kept in this browser and applied only at phone width; Copy settings gives them to Claude ---------- */
 {
 const T=[['.sig','Signature'],['.top','Top menu'],['.works-links li:nth-child(1)','Mystical Beings link'],['.works-links li:nth-child(2)','Viazalka link'],['.works-links li:nth-child(3)','Parallel works link'],['.foot > span','Copyright'],['#rightsBtn','Creator’s Rights · Impressum'],['.mark','Logo'],['.wnav','Series menu (project pages)']];
-const KEY='kg-mobile-moves-2',   // -2: new phone layout (Dec 12), old offsets were for the old positions
+const KEY='kg-mobile-moves-3',   // -3: clean aligned phone layout (Dec 12), earlier hand drags were for older positions
 st=document.createElement('style');document.head.append(st);
 let M={};try{M=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
 for(const k in M)if(!T.some(([q])=>q===k))delete M[k];   // drop moves for elements that are no longer in the list
