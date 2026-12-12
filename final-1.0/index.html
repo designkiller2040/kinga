@@ -1143,7 +1143,7 @@ async function enter(){
   let penOn;const penStarted=new Promise(r=>penOn=r);
   const PD=INTRO==='c'?3200:2800;
   const written=reduce?(penOn(),Promise.resolve()):penWrite(sc,PD,INTRO,penOn).catch(()=>{penOn();sc.innerHTML=$('sigSvg').outerHTML.replace(' id="sigSvg"','');sc.classList.add('clip');sc.offsetWidth;body.classList.add('write');return wait(2400)});
-  await Promise.all([ready,penStarted.then(()=>wait(PD*.5))]); // the photo starts spreading halfway through the writing
+  await Promise.all([Promise.race([ready,wait(5000)]),penStarted.then(()=>wait(PD*.5))]); // the photo starts spreading halfway through the writing
   written.then(()=>wait(500)).then(()=>body.classList.add('wrote')); // the signature fades out once written, while the ink keeps growing
   let swirl=Promise.resolve();
   if(G){
@@ -1174,7 +1174,15 @@ cv.addEventListener('webglcontextrestored',()=>{TX.length=0;G=initGL();if(!G)ret
 addEventListener('resize',size);
 document.fonts&&document.fonts.ready.then(()=>G&&sigTexture());
 requestAnimationFrame(frame);
-enter();
+// whatever happens in the intro (an error, an image that never decodes), the page always ends up shown
+function introDone(){
+  if(body.classList.contains('go'))return;
+  inkIn=1;sigOn=1;const v=document.querySelector('.veil');if(v)v.style.opacity=0;
+  body.classList.add('lit','wrote','s1','s2','s3','go');
+  setTimeout(()=>{body.classList.remove('intro');const sc=document.querySelector('.sigc');if(sc)sc.remove()},3000);
+}
+enter().catch(e=>{console.error('intro',e);introDone()});
+setTimeout(introDone,16000);
 if(reduce)$('grain').style.animation='none';
 
 /* ---------- head tracking: camera if allowed, otherwise the mouse (or the phone's tilt) stands in ---------- */
