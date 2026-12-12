@@ -151,6 +151,8 @@ body.sheet-on.on-works .wnav,body.sheet-on.on-works .wdesc{opacity:1;visibility:
 .panel a{text-decoration:underline;text-underline-offset:2px}
 .panel .tbc{color:#a33}
 .panel button{float:right;margin:-6px -8px 0 8px;font-size:18px;width:32px;height:32px;text-align:center}
+/* close sits bottom right and stays in view while the popup scrolls (alona, Dec 12) */
+#rightsClose{position:sticky;bottom:-16px;float:none;display:block;margin:4px -8px -10px auto;background:#fff;border-radius:50%}
 .camnote{position:fixed;left:50%;bottom:calc(var(--pad) + 44px);translate:-50% 0;max-width:min(420px,calc(100vw - 32px));text-align:center;font-size:11px;line-height:1.35;color:#fff;background:rgba(20,20,20,.6);padding:6px 12px;border-radius:12px;z-index:8;opacity:0;transition:opacity .4s;pointer-events:none;margin:0}
 .camnote.on{opacity:1}
 
@@ -224,6 +226,19 @@ body.moving .mvt.mvon{outline:2px solid #d6127e}
   .wnav{top:calc(var(--pad) + min(10.2vw,68px) + 44px)}
   .sheet{padding-top:140px}
   body.on-works .sheet{padding-top:170px}
+  /* phone layout (alona, Dec 12): menu at the very top, signature centred under it, series links centred, footer text on one line */
+  .top{top:var(--pad)}
+  .sig{--sigw:min(46vw,300px);width:var(--sigw);left:calc((100vw - var(--sigw))/2);top:calc(var(--pad) + 42px)}
+  .works-links{justify-items:center;text-align:center;row-gap:0}
+  .works-links button{min-height:35px}   /* 30% tighter than before (50px -> 35px per link) */
+  .works-links li:nth-child(n){justify-self:center}
+  .wnav{left:var(--pad);right:var(--pad);justify-content:center;white-space:nowrap;gap:clamp(10px,4vw,16px);font-size:clamp(11px,3.4vw,13px);top:calc(var(--pad) + 42px + min(46vw,300px)*.2258 + 18px)}
+  .sheet{padding-top:calc(var(--pad) + 42px + min(46vw,300px)*.2258 + 40px)}
+  body.on-works .sheet{padding-top:calc(var(--pad) + 42px + min(46vw,300px)*.2258 + 72px)}
+  .foot{display:grid;grid-template-columns:auto 1fr;align-items:baseline;column-gap:12px;row-gap:14px;font-size:clamp(8px,2.5vw,11px);white-space:nowrap}
+  .foot > span br{display:none}
+  #rightsBtn{justify-self:end}
+  .mark{grid-column:1/-1;justify-self:end;width:72px;margin:0}
 }
 @media(prefers-reduced-motion:reduce){.grain{animation:none}}
 </style>
@@ -548,7 +563,7 @@ m-2877 -146 c17 -16 40 -33 51 -39 26 -16 10 -42 -45 -72 -56 -29 -61 -24 -61
 </main>
 
 <footer class="foot ui">
-  <span>2026 Kinga Gradowska<br>All Rights Reserved</span>
+  <span>2026 Kinga Gradowska<br> All Rights Reserved</span>
   <button id="rightsBtn" aria-expanded="false" aria-controls="rights">Creator’s Rights · Impressum</button>
   <a class="mark" href="https://www.instagram.com/chesskiller2040/" target="_blank" rel="noopener" aria-label="Site design: chesskiller2040 on Instagram"><svg aria-hidden="true" viewBox="0 0 688 528"><g transform="translate(0.000000,528.000000) scale(0.100000,-0.100000)"
 fill="currentColor" stroke="none">
@@ -696,7 +711,6 @@ c31 -16 97 -80 112 -107 16 -32 89 -252 114 -346 10 -38 30 -104 44 -145 15
   <span class="ask"><button id="camYes">Allow camera</button><button id="camNo">Not now</button></span>
 </aside>
 <aside class="panel" id="rights" aria-label="Creator’s Rights and Impressum">
-  <button id="rightsClose" aria-label="Close">×</button>
   <h4>Creator’s Rights</h4>
   <p>All works, images and texts on this site are the property of Kinga Gradowska. Reproduction, publication or use of any image without written permission from the artist is not allowed.</p>
   <h4 id="impressum">Impressum · Legal notice</h4>
@@ -705,6 +719,7 @@ c31 -16 97 -80 112 -107 16 -32 89 -252 114 -346 10 -38 30 -104 44 -145 15
   <h4 id="privacy">Privacy</h4>
   <p>This site sets no cookies and does not collect personal data. It is hosted on GitHub Pages, which logs visitors’ IP addresses for security (<a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener">GitHub privacy statement</a>). Head tracking is off unless you turn it on: then the face detection library loads from jsDelivr and Google, and your camera image is processed only in your browser, never stored or sent.</p>
   <p>Site design: <a href="https://www.instagram.com/chesskiller2040/" target="_blank" rel="noopener">chesskiller2040</a></p>
+  <button id="rightsClose" aria-label="Close">×</button>
 </aside>
 
 <script>
@@ -896,7 +911,7 @@ function bind(unit,i){const t=tx(i);if(!t)return false;const c=G.c;c.activeTextu
 let hx=0,hy=0,tx0=0,ty0=0,headSrc='mouse',stir=0,boost=0,kick=0,lastP=null,t0=performance.now();
 let shown=0,prev=0,mixT=1,mixS=0,mixD=1700,ink=[.5,.5],inkIn=1,sigOn=1;
 let paper=0,paperTo=0;    // 0 = photo, 1 = white page
-const smearBase=.35;
+const smearBase=.35,phoneMQ=matchMedia('(max-width:760px)');   // phones keep more swirl at rest so the text on top reads better (alona, Dec 12)
 const ease=t=>t<.5?4*t*t*t:1-(-2*t+2)**3/2;
 
 // hover a series: its photo soaks in through the distortion
@@ -911,7 +926,10 @@ function swap(s,el,d){
 // slideshow: the photos of the current group change one by one (home = the three home photos; hovering a series switches to its group)
 let lastHover=0,grp=0,gi=0;
 const pick=(g,el)=>{if(g!==grp){grp=g;gi=0}swap(GROUP[grp][gi],el)};
-setInterval(()=>{if(body.classList.contains('intro')||paperTo!==0||performance.now()-lastHover<2500||mixT<1)return;gi=(gi+1)%GROUP[grp].length;swap(GROUP[grp][gi],null,5200)},10000);
+const ALL=[0,1,2,3,5,7,4,6,8];let ai=0;   // phones: home background rotates through every series, one after another (alona, Dec 12)
+setInterval(()=>{if(body.classList.contains('intro')||paperTo!==0||performance.now()-lastHover<2500||mixT<1)return;
+  if(phoneMQ.matches){ai=(ai+1)%ALL.length;swap(ALL[ai],null,5200);return}
+  gi=(gi+1)%GROUP[grp].length;swap(GROUP[grp][gi],null,5200)},10000);
 for(const b of $('links').querySelectorAll('button')){
   b.addEventListener('pointerenter',()=>{lastHover=performance.now();pick(+b.dataset.s,b)});
   b.addEventListener('focus',()=>pick(+b.dataset.s,b));
@@ -1013,7 +1031,7 @@ function frame(now){
   // the gentle fisheye: a scroll or swipe bends it, a page change or a new photo pushes through it
   c.uniform1f(U.warp,reduce?0:Math.min(.8,kick+.35*pMid+.3*swapMid));
   hx+=(tx0-hx)*.08;hy+=(ty0-hy)*.08;c.uniform2f(U.head,reduce?0:hx,reduce?0:hy);
-  c.uniform1f(U.smear,reduce?0:Math.min(1.6,smearBase*.4+stir*1.4+boost+.35*pMid+.6*swapMid+.03*Math.sin(T*.5)));   // calm at rest, the mouse stirs it
+  c.uniform1f(U.smear,reduce?0:Math.min(1.6,smearBase*(phoneMQ.matches?1.05:.4)+stir*1.4+boost+.35*pMid+.6*swapMid+.03*Math.sin(T*.5)));   // calm at rest, the mouse stirs it
   c.drawArrays(c.TRIANGLE_STRIP,0,4);owCheck(c);
 }
 addEventListener('pointermove',e=>{if(lastP){const v=Math.hypot(e.clientX-lastP[0],e.clientY-lastP[1]);stir=Math.min(.8,stir+v*.0025)}lastP=[e.clientX,e.clientY]});
@@ -1214,7 +1232,8 @@ if(location.hash==='#edit')show(true);
 /* ---------- mobile move editor: open with #move, drag elements; offsets kept in this browser and applied only at phone width; Copy settings gives them to Claude ---------- */
 {
 const T=[['.sig','Signature'],['.top','Top menu'],['.works-links li:nth-child(1)','Silent presence link'],['.works-links li:nth-child(2)','Viazalka link'],['.works-links li:nth-child(3)','Parallel works link'],['.foot > span','Copyright'],['#rightsBtn','Creator’s Rights · Impressum'],['.mark','Logo'],['.wnav','Series menu (project pages)']];
-const KEY='kg-mobile-moves',st=document.createElement('style');document.head.append(st);
+const KEY='kg-mobile-moves-2',   // -2: new phone layout (Dec 12), old offsets were for the old positions
+st=document.createElement('style');document.head.append(st);
 let M={};try{M=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
 for(const k in M)if(!T.some(([q])=>q===k))delete M[k];   // drop moves for elements that are no longer in the list
 const apply=()=>{st.textContent='@media (max-width:760px){'+Object.entries(M).map(([k,[x,y]])=>`${k}{translate:${x}px ${y}px}`).join('')+'}';
