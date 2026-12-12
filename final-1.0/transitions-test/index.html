@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" sizes="32x32" href="../../img/icons/fav-32.png">
+<title>Transitions test · Final 1.0</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#000;overflow:hidden}
+body{font:15px/1.3 Helvetica,Arial,sans-serif;color:#fff;-webkit-font-smoothing:antialiased}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+.grain{position:fixed;inset:-50%;width:200%;height:200%;pointer-events:none;mix-blend-mode:overlay;opacity:.2;animation:grain 1.8s steps(1) infinite}
+@keyframes grain{0%{transform:translate(0,0)}10%{transform:translate(-5%,-7%)}20%{transform:translate(-12%,4%)}30%{transform:translate(6%,-13%)}40%{transform:translate(-4%,16%)}50%{transform:translate(-14%,6%)}60%{transform:translate(12%,0)}70%{transform:translate(0,11%)}80%{transform:translate(2%,-9%)}90%{transform:translate(-8%,8%)}}
+/* fake inner page text, so the white page reads like the real one */
+.page{position:fixed;left:24px;right:24px;top:22vh;max-width:640px;margin:0 auto;color:#000;font-size:18px;line-height:1.35;text-align:justify;opacity:0;transition:opacity .6s;pointer-events:none}
+.page h2{font-weight:400;font-size:18px;margin-bottom:1em}
+body.paper .page{opacity:1;transition:opacity .9s .1s}
+/* test panel */
+.panel{position:fixed;left:50%;bottom:20px;translate:-50% 0;z-index:9;background:rgba(255,255,255,.92);color:#000;border-radius:14px;padding:12px 14px;display:grid;gap:10px;width:min(760px,calc(100vw - 24px));box-shadow:0 6px 30px rgba(0,0,0,.25);font-size:13px}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.row b{font-weight:400;color:#777;min-width:74px}
+button{font:inherit;border:1px solid #000;background:none;color:#000;border-radius:99px;padding:6px 12px;cursor:pointer}
+button[aria-pressed=true]{background:#000;color:#fff}
+button:hover{background:#000;color:#fff}
+.note{color:#555;line-height:1.35}
+.hide{position:fixed;right:12px;top:12px;z-index:9;background:rgba(255,255,255,.9);border:0}
+body.nopanel .panel{display:none}
+@media (max-width:600px){.row b{min-width:100%}}
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div class="grain" id="grain"></div>
+<div class="page"><h2>About</h2><p>Kinga Gradowska is a visual artist working between Berlin and Warsaw. Her practice moves between sculpture, textile and photography: found materials are bound, woven and assembled by hand into figures, then photographed through a mirrored process that turns them into portrait-like beings.</p></div>
+<button class="hide" id="hide">Hide panel</button>
+<div class="panel" id="panel">
+  <div class="row"><b>Variant</b><span id="fx"></span></div>
+  <div class="row"><b>Replay</b>
+    <button id="bReveal">Load reveal</button>
+    <button id="bNext">Next photo (hover swap)</button>
+    <button id="bOpen">Open page (to white)</button>
+    <button id="bHome">Back home</button>
+    <button id="bAll">Play all</button>
+  </div>
+  <div class="note" id="note"></div>
+</div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const PH=['../../img/home-2.jpg','../../img/vz-home-3.jpg','../../img/pw02.jpg','../../img/sp-om.jpg'];
+const FX=[
+ {n:'0 · Current ink',d:'For comparison: today\'s ink in water with a crisp liquid edge.'},
+ {n:'1 · Vortex',d:'The twin vortices of the distortion spin up and wind the next picture in (and the old one out). The white page spirals in from the two eyes of the swirl.'},
+ {n:'2 · Long exposure',d:'Everything stretches into very long swirl streaks for a moment, the change happens inside the blur, then the streaks settle back. White arrives as streaked light.'},
+ {n:'3 · Smear drag',d:'A soft front moves out from where you clicked; the old picture is dragged ahead of it into streaks, like wet paint pulled with a palette knife. No hard edge.'},
+ {n:'4 · Lens burn',d:'The fisheye pulls the picture into the centre while it over-exposes into radial streaks, and the next one opens back out of the light. To white it simply burns out.'}
+];
+let fx=Math.max(0,Math.min(4,+(new URLSearchParams(location.search).get('fx')||1)));
+
+const FS=`precision highp float;
+uniform sampler2D A,B;
+uniform vec2 res,imA,imB,O;
+uniform float time,t,mode,fk,tk,stir;
+uniform vec2 head;
+vec2 cover(vec2 q,vec2 im){float s=max(res.x/im.x,res.y/im.y);vec2 sz=im*s;return clamp((q-(res-sz)*.5)/sz,.001,.999);}
+float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
+float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<4;i++){v+=a*n(p);p=p*2.03+vec2(1.7,9.2);a*=.5;}return v;}
+vec2 rot(vec2 v,float a){return mat2(cos(a),sin(a),-sin(a),cos(a))*v;}
+// the site's mirrored twin vortices
+vec2 swirl(vec2 q){
+  vec2 c=res*.5+head*res*vec2(.18,.12),r=q-c;vec2 rr=vec2(abs(r.x),r.y);
+  vec2 d=rr-vec2(.3*res.x,.05*res.y);float l=length(d)+1.;
+  vec2 tg=vec2(-d.y,d.x)/l;
+  float a=(n(rr/(min(res.x,res.y)*.22)+vec2(time*.07,-time*.05))-.5)*2.4;
+  tg=rot(tg,a);
+  tg.x*=r.x/sqrt(r.x*r.x+res.x*res.x*.0036);return tg;
+}
+vec3 src(sampler2D T,vec2 im,float kind,vec2 p){
+  if(kind>1.5)return vec3(1.);
+  if(kind>.5)return vec3(0.);
+  return texture2D(T,cover(p,im)).rgb;}
+float E,M;  // eased t, sin(pi t)
+vec2 vc(){return res*.5+head*res*vec2(.18,.12);}
+// twist around the two vortex eyes (mirrored, opposite spin)
+vec2 twist(vec2 p,float amt){
+  vec2 c=vc(),r=p-c;float sx=r.x<0.?-1.:1.;
+  vec2 eye=vec2(sx*.3*res.x,.05*res.y);vec2 d=r-eye;
+  float sc=min(res.x,res.y);float fall=exp(-length(d)/(sc*.45));
+  return c+eye+rot(d,amt*fall*sx);}
+// how far the new picture has arrived at p (0 old, 1 new)
+float mask(vec2 p){
+  float sc=min(res.x,res.y);
+  if(mode<.5){ // ink, crisp
+    float fd=length((p-O)/res.y)*.75+(fbm(p/(sc*.3)+time*.05)-.5)*.9;float R=t*2.1-.35;
+    return 1.-smoothstep(R-.02,R+.02,fd);}
+  if(mode<1.5){ // vortex: appears at the two eyes, spreads out
+    vec2 c=vc(),r=p-c;vec2 eye=vec2((r.x<0.?-1.:1.)*.3*res.x,.05*res.y);
+    float d=length(r-eye)/res.y;float an=atan(r.y-eye.y,abs(r.x)-eye.x);
+    float f=d+.06*sin(an*2.+d*14.-time)+(fbm(p/(sc*.25))-.5)*.25;
+    return smoothstep(-.12,.12,E*1.15-f);}
+  if(mode<2.5){ // long exposure: crossfade hidden in the streaks, broken up by streaky noise
+    float f=fbm(p/(sc*.2)+vec2(0.,time*.1));
+    return smoothstep(-.18,.18,E*1.3-.2-f);}
+  if(mode<3.5){ // smear drag: soft front from the click
+    float f=length((p-O)/res.y)*.8+(fbm(p/(sc*.35)+time*.04)-.5)*.5;
+    return smoothstep(-.1,.1,t*1.5-.3-f);}
+  // lens burn
+  float r=length((p-res*.5)/res.y);
+  return smoothstep(-.15,.15,(E-.42)*2.6+r*.35-(fbm(p/(sc*.3))-.5)*.4);
+}
+vec3 at(vec2 p){
+  float m=mask(p);
+  vec2 pa=p,pb=p;
+  if(mode>.5&&mode<1.5){pa=twist(p,E*E*5.);pb=twist(p,-(1.-E)*(1.-E)*5.);}
+  if(mode>3.5){vec2 c=res*.5;float za=1.+E*1.4,zb=1.+(1.-E)*(1.-E)*.9;
+    vec2 ra=(p-c)/res.y,rb=ra;pa=c+(p-c)/(za*(1.+.6*E*dot(ra,ra)));pb=c+(p-c)*zb/(1.+.3*(1.-E)*dot(rb,rb));}
+  return mix(src(A,imA,fk,pa),src(B,imB,tk,pb),m);
+}
+void main(){
+  vec2 f=gl_FragCoord.xy,q=vec2(f.x,res.y-f.y);
+  float sc=min(res.x,res.y);
+  E=t*t*(3.-2.*t);M=sin(3.14159*t);
+  // the gentle fisheye of the site, pushed a bit mid-transition
+  vec2 lc=res*.5+head*res*vec2(.22,.16);
+  q-=head*res.y*vec2(.07,.05);
+  float warp=.3*M+.2*length(head);
+  vec2 rn=(q-lc)/res.y;q=lc+(q-lc)/(1.+warp*dot(rn,rn)*1.05);
+  // streak direction and length
+  vec2 dir=swirl(q);
+  float smear=.14+stir;
+  float L=smear*sc*(.03+.09*n(q/(sc*.15)+vec2(0.,time*.1)));
+  if(mode>.5&&mode<1.5){L+=M*M*sc*.35;}
+  if(mode>1.5&&mode<2.5){L+=M*M*sc*(.55+.4*n(q/(sc*.2)));}
+  if(mode>2.5&&mode<3.5){ // drag: streaks pulled away from the click, longest at the front
+    vec2 rq=(q-O)/res.y;float R=t*1.5-.3;float fr=length(rq)*.8;
+    float g=exp(-pow((fr-R)/.18,2.))*M;
+    dir=normalize(mix(dir,normalize(rq+.0001),min(1.,g*1.6))+.0001);
+    L+=g*sc*.45;q-=normalize(rq+.0001)*g*sc*.06;}
+  if(mode>3.5){vec2 rq=(q-res*.5)/res.y;dir=normalize(mix(dir,normalize(rq+.0001),min(1.,M*1.5))+.0001);L+=M*sc*.5*length(rq)*1.8;}
+  q+=dir*smear*sc*.015*sin(time*.6+q.y/sc*3.);
+  vec3 acc=vec3(0.);float ws=0.;
+  for(int i=0;i<14;i++){float u=float(i)/13.-.5;float w=1.-abs(u)*1.6;
+    vec2 o=dir*u*L+vec2(-dir.y,dir.x)*u*u*L*.6;
+    acc+=w*at(q+o);ws+=w;}
+  vec3 col=acc/ws;
+  if(mode>3.5)col*=1.+1.1*pow(M,1.5);              // over-exposure at the middle
+  if(mode>1.5&&mode<2.5)col*=1.+.35*M;             // a little glow of long exposure
+  gl_FragColor=vec4(min(col,1.),1.);
+}`;
+
+const cv=$('gl'),c=cv.getContext('webgl',{antialias:false});
+const sh=(ty,s)=>{const o=c.createShader(ty);c.shaderSource(o,s);c.compileShader(o);if(!c.getShaderParameter(o,c.COMPILE_STATUS))throw c.getShaderInfoLog(o);return o};
+const pr=c.createProgram();c.attachShader(pr,sh(c.VERTEX_SHADER,'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}'));c.attachShader(pr,sh(c.FRAGMENT_SHADER,FS));c.linkProgram(pr);c.useProgram(pr);
+c.bindBuffer(c.ARRAY_BUFFER,c.createBuffer());c.bufferData(c.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),c.STATIC_DRAW);
+const loc=c.getAttribLocation(pr,'p');c.enableVertexAttribArray(loc);c.vertexAttribPointer(loc,2,c.FLOAT,false,0,0);
+const U={};for(const u of ['A','B','res','imA','imB','O','time','t','mode','fk','tk','stir','head'])U[u]=c.getUniformLocation(pr,u);
+c.uniform1i(U.A,0);c.uniform1i(U.B,1);
+const TX=PH.map(()=>null),IM=PH.map(src=>{const im=new Image();im.src=src;im.decode().then(()=>{const tx=c.createTexture();c.activeTexture(c.TEXTURE2);c.bindTexture(c.TEXTURE_2D,tx);
+  for(const [a,v] of [[c.TEXTURE_MIN_FILTER,c.LINEAR],[c.TEXTURE_MAG_FILTER,c.LINEAR],[c.TEXTURE_WRAP_S,c.CLAMP_TO_EDGE],[c.TEXTURE_WRAP_T,c.CLAMP_TO_EDGE]])c.texParameteri(c.TEXTURE_2D,a,v);
+  c.texImage2D(c.TEXTURE_2D,0,c.RGBA,c.RGBA,c.UNSIGNED_BYTE,im);TX[PH.indexOf(src)]=tx},()=>{});return im});
+let K=1;function size(){K=Math.min(devicePixelRatio||1,1.5);cv.width=Math.round(innerWidth*K);cv.height=Math.round(innerHeight*K);c.viewport(0,0,cv.width,cv.height);c.uniform2f(U.res,cv.width,cv.height)}
+size();addEventListener('resize',size);
+
+// state: a "look" is a photo index, 'black' or 'white'
+let cur=0,from=0,to=0,T=1,t0=0,dur=1700,O=[.5,.5],photo=0,done=null;
+const kind=s=>s==='white'?2:s==='black'?1:0;
+function bindLook(unit,s){c.activeTexture(c.TEXTURE0+unit);const i=typeof s==='number'?s:0;if(!TX[i])return;c.bindTexture(c.TEXTURE_2D,TX[i]);c.uniform2f(unit?U.imB:U.imA,IM[i].naturalWidth,IM[i].naturalHeight)}
+function go(next,d,o,cb){from=T<1?to:cur;to=next;T=0;t0=performance.now();dur=d;O=o||[.5,.5];done=cb||null}
+const DUR=()=>({reveal:2600,swap:1700,page:2200});
+const posOf=el=>{const r=el.getBoundingClientRect();return[(r.left+r.width/2)/innerWidth,(r.top+r.height/2)/innerHeight]};
+function reveal(){document.body.classList.remove('paper');cur='black';T=1;go(photo,DUR().reveal,[.5,.5])}
+function next(el){if(typeof cur!=='number'&&T>=1)return;photo=(photo+1)%PH.length;go(photo,DUR().swap,el?posOf(el):[.5,.5])}
+function openPage(el){if(cur==='white'&&T>=1)return;go('white',DUR().page,el?posOf(el):[.5,.5],()=>document.body.classList.add('paper'))}
+function home(el){document.body.classList.remove('paper');setTimeout(()=>go(photo,DUR().page,el?posOf(el):[.5,.5]),250)}
+$('bReveal').onclick=reveal;$('bNext').onclick=e=>next(e.currentTarget);$('bOpen').onclick=e=>openPage(e.currentTarget);$('bHome').onclick=e=>home(e.currentTarget);
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+$('bAll').onclick=async()=>{reveal();await wait(3600);next($('bNext'));await wait(2700);openPage($('bOpen'));await wait(3800);home($('bHome'))};
+$('hide').onclick=()=>{document.body.classList.toggle('nopanel');$('hide').textContent=document.body.classList.contains('nopanel')?'Show panel':'Hide panel'};
+// variant buttons
+function setFx(i){fx=i;const u=new URL(location);u.searchParams.set('fx',i);history.replaceState(null,'',u);
+  for(const b of $('fx').children)b.setAttribute('aria-pressed',+b.dataset.i===i);$('note').textContent=FX[i].d}
+FX.forEach((f,i)=>{const b=document.createElement('button');b.textContent=f.n;b.dataset.i=i;b.onclick=()=>{setFx(i);reveal()};$('fx').append(b)});
+setFx(fx);
+// mouse stirs the swirl a little, like the site
+let stir=0,lp=null,hx=0,hy=0,tx=0,ty=0;
+addEventListener('pointermove',e=>{if(lp)stir=Math.min(.8,stir+Math.hypot(e.clientX-lp[0],e.clientY-lp[1])*.0025);lp=[e.clientX,e.clientY];tx=(e.clientX/innerWidth*2-1)*.5;ty=(e.clientY/innerHeight*2-1)*.5});
+// grain
+{const N=256,g=document.createElement('canvas');g.width=g.height=N;const x=g.getContext('2d'),d=x.createImageData(N,N);
+ for(let i=0;i<d.data.length;i+=4){const v=128+(Math.random()+Math.random()+Math.random()-1.5)*95;d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=255}
+ x.putImageData(d,0,0);$('grain').style.background=`url(${g.toDataURL()}) 0 0/${N/(devicePixelRatio||1)}px`}
+const st=performance.now();let frozen=false;window.__set=(a,b,t,o)=>{from=a;to=b;T=t;O=o||[.5,.5];frozen=true};
+function frame(now){
+  requestAnimationFrame(frame);
+  if(T<1&&!frozen){T=Math.min(1,(now-t0)/dur);if(T>=1){cur=to;if(done){const d=done;done=null;d()}}}
+  const a=T<1?from:cur,b=T<1?to:cur;
+  bindLook(0,a);bindLook(1,b);
+  c.uniform1f(U.fk,kind(a));c.uniform1f(U.tk,kind(b));
+  c.uniform1f(U.t,T<1?T:1);c.uniform1f(U.mode,fx);
+  c.uniform2f(U.O,O[0]*cv.width,O[1]*cv.height);
+  c.uniform1f(U.time,(now-st)/1000);
+  stir*=.94;c.uniform1f(U.stir,stir*1.4);
+  hx+=(tx-hx)*.08;hy+=(ty-hy)*.08;c.uniform2f(U.head,hx,hy);
+  c.drawArrays(c.TRIANGLE_STRIP,0,4);
+}
+// start once the first photo is ready
+IM[0].decode().then(()=>{requestAnimationFrame(frame);setTimeout(reveal,100)},()=>requestAnimationFrame(frame));
+}
+</script>
+</body>
+</html>
