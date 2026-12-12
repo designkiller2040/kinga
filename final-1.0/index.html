@@ -139,6 +139,12 @@ body.sheet-on.on-works .wnav,body.sheet-on.on-works .wdesc{opacity:1;visibility:
 
 .panel{position:fixed;left:var(--pad);bottom:calc(var(--pad) + 40px);width:min(330px,calc(100vw - 32px));background:#fff;color:#000;padding:16px 18px;font-size:12px;line-height:1.45;z-index:9;box-shadow:0 10px 40px rgba(0,0,0,.18);display:none}
 .panel.open{display:block}
+.panel{max-height:calc(100dvh - var(--pad)*2 - 56px);overflow-y:auto;overscroll-behavior:contain}
+.panel h4{font-size:12px;font-weight:600;margin:0 0 4px}
+.panel h4~h4{margin-top:14px}
+.panel p{margin:0 0 8px}
+.panel a{text-decoration:underline;text-underline-offset:2px}
+.panel .tbc{color:#a33}
 .panel button{float:right;margin:-6px -8px 0 8px;font-size:18px;width:32px;height:32px;text-align:center}
 .camnote{position:fixed;left:50%;bottom:calc(var(--pad) + 44px);translate:-50% 0;max-width:min(420px,calc(100vw - 32px));text-align:center;font-size:11px;line-height:1.35;color:#fff;background:rgba(20,20,20,.6);padding:6px 12px;border-radius:12px;z-index:8;opacity:0;transition:opacity .4s;pointer-events:none;margin:0}
 .camnote.on{opacity:1}
@@ -524,7 +530,7 @@ m-2877 -146 c17 -16 40 -33 51 -39 26 -16 10 -42 -45 -72 -56 -29 -61 -24 -61
 
 <footer class="foot ui">
   <span>2026 Kinga Gradowska<br>All Rights Reserved</span>
-  <button id="rightsBtn" aria-expanded="false" aria-controls="rights">Creator’s Rights</button>
+  <button id="rightsBtn" aria-expanded="false" aria-controls="rights">Creator’s Rights · Impressum</button>
   <a class="mark" href="https://www.instagram.com/chesskiller2040/" target="_blank" rel="noopener" aria-label="Site design: chesskiller2040 on Instagram"><svg aria-hidden="true" viewBox="0 0 688 528"><g transform="translate(0.000000,528.000000) scale(0.100000,-0.100000)"
 fill="currentColor" stroke="none">
 <path d="M812 4640 c-29 -4 -62 -15 -75 -23 -32 -21 -96 -86 -137 -137 l-35
@@ -665,9 +671,16 @@ c31 -16 97 -80 112 -107 16 -32 89 -252 114 -346 10 -38 30 -104 44 -145 15
   Allow the camera and the artwork moves as you move, like looking through a window. Face tracking runs on your device; nothing is recorded or sent.
   <span class="ask"><button id="camYes">Allow camera</button><button id="camNo">Not now</button></span>
 </aside>
-<aside class="panel" id="rights" aria-label="Creator’s Rights">
+<aside class="panel" id="rights" aria-label="Creator’s Rights and Impressum">
   <button id="rightsClose" aria-label="Close">×</button>
-  All works, images and texts on this site are the property of Kinga Gradowska. Reproduction, publication or use of any image without written permission from the artist is not allowed.
+  <h4>Creator’s Rights</h4>
+  <p>All works, images and texts on this site are the property of Kinga Gradowska. Reproduction, publication or use of any image without written permission from the artist is not allowed.</p>
+  <h4 id="impressum">Impressum · Legal notice</h4>
+  <p>Kinga Gradowska<br><span class="tbc">[Street and number]</span><br><span class="tbc">[Postcode, City]</span><br><span class="tbc">[Country]</span><br>Email: <span class="tbc">[email address]</span></p>
+  <p>Responsible for the content of this site: Kinga Gradowska, address as above.</p>
+  <h4 id="privacy">Privacy</h4>
+  <p>This site sets no cookies and does not collect personal data. It is hosted on GitHub Pages, which logs visitors’ IP addresses for security (<a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener">GitHub privacy statement</a>). Head tracking is off unless you turn it on: then the face detection library loads from jsDelivr and Google, and your camera image is processed only in your browser, never stored or sent.</p>
+  <p>Site design: <a href="https://www.instagram.com/chesskiller2040/" target="_blank" rel="noopener">chesskiller2040</a></p>
 </aside>
 
 <script>
@@ -702,6 +715,7 @@ $('sNav').addEventListener('click',e=>{const b=e.target.closest('button');if(b){
 const panel=$('rights');
 $('rightsBtn').addEventListener('click',e=>{e.stopPropagation();const o=panel.classList.toggle('open');$('rightsBtn').setAttribute('aria-expanded',o)});
 $('rightsClose').addEventListener('click',()=>{panel.classList.remove('open');$('rightsBtn').setAttribute('aria-expanded',false)});
+const legalHash=()=>{const h=location.hash.slice(1);if(h==='impressum'||h==='privacy'){panel.classList.add('open');$('rightsBtn').setAttribute('aria-expanded',true);$(h).scrollIntoView({block:'start'})}};legalHash();addEventListener('hashchange',legalHash);
 
 /* grain tile */
 {const N=256,c=document.createElement('canvas');c.width=c.height=N;const x=c.getContext('2d'),d=x.createImageData(N,N);
