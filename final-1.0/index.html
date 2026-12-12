@@ -712,7 +712,7 @@ $('rightsClose').addEventListener('click',()=>{panel.classList.remove('open');$(
 const FS=`precision highp float;
 uniform sampler2D tex,prevT,sigT;
 uniform vec2 res,img,imgP,inkO,pO;
-uniform float time,pR,sigA,breathe,k,smear,warp,mixT;
+uniform float time,pR,sigA,breathe,k,smear,warp,mixT,pInv;
 uniform vec2 head;   // viewer's head (or mouse) in -1..1
 vec2 cover(vec2 q,vec2 im){q=res*.5+(q-res*.5)/breathe;float s=max(res.x/im.x,res.y/im.y);vec2 sz=im*s;return clamp((q-(res-sz)*.5)/sz,.001,.999);}
 float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
@@ -773,11 +773,11 @@ void main(){
     vec2 a=vec2(fbm(s+vec2(0.,time*.07)),fbm(s+vec2(5.2,1.3)-time*.05));
     vec2 b=vec2(fbm(s+3.*a+vec2(1.7,9.2)),fbm(s+3.*a+vec2(8.3,2.8)+time*.04));
     float f=fbm(s+3.2*b);
-    float R=pR*2.4-.25;
+    float R=(pInv>.5?1.-pR:pR)*2.4-.25;
     float g=(R-(rd+(f-.5)*.55))/.12;              // >0 inside the white
     float body=smoothstep(-.6,.6,g);body*=body*(3.-2.*body);
     float veil=smoothstep(-3.5,0.,g)*smoothstep(.35,.8,f)*.6;
-    pm=clamp(body+(1.-body)*veil,0.,1.);
+    pm=pInv>.5?1.-body:clamp(body+(1.-body)*veil,0.,1.);
     float dg=exp(-g*g*.18)*(1.-body);
     gV=dg;gL=dg*.12;gD=normalize(rq+.0001);
   }
@@ -808,7 +808,7 @@ function initGL(){
     c.bindBuffer(c.ARRAY_BUFFER,c.createBuffer());c.bufferData(c.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),c.STATIC_DRAW);
     const loc=c.getAttribLocation(pr,'p');c.enableVertexAttribArray(loc);c.vertexAttribPointer(loc,2,c.FLOAT,false,0,0);
     c.activeTexture(c.TEXTURE1);c.bindTexture(c.TEXTURE_2D,c.createTexture());texParams(c);
-    const U={};for(const u of ['tex','prevT','sigT','res','img','imgP','inkO','pO','time','pR','sigA','breathe','k','smear','warp','mixT','head'])U[u]=c.getUniformLocation(pr,u);
+    const U={};for(const u of ['tex','prevT','sigT','res','img','imgP','inkO','pO','time','pR','sigA','breathe','k','smear','warp','mixT','head','pInv'])U[u]=c.getUniformLocation(pr,u);
     c.uniform1i(U.tex,0);c.uniform1i(U.sigT,1);c.uniform1i(U.prevT,2);
     return {c,U};
   }catch(e){console.warn(e);return null}
@@ -864,7 +864,7 @@ for(const b of $('links').querySelectorAll('button')){
 let view=null,pO=[.5,.5];
 const from=el=>{if(!el)return;const r=el.getBoundingClientRect();pO=[(r.left+r.width/2)/innerWidth,(r.top+r.height/2)/innerHeight]};
 function open(v,el){
-  body.classList.add('away');
+  body.classList.add('away');$('camAsk').classList.remove('open');
   view=v;for(const s of ['about','technique','philosophy','contact','works'])$('v-'+s).classList.toggle('on',s===v);
   body.classList.toggle('on-about',v==='about');body.classList.toggle('on-works',v==='works');
   for(const b of document.querySelectorAll('.top button[data-v]'))b.setAttribute('aria-current',b.dataset.v===v);
@@ -873,19 +873,19 @@ function open(v,el){
   if(paper<.02)from(el);paperTo=1;panel.classList.remove('open');
   if(!G){body.classList.add('paper','sheet-on');return}
 }
-function close(){
-  if(paperTo===0)return;paperTo=0;view=null;body.classList.remove('sheet-on','away');
+function close(el){
+  if(paperTo===0)return;if(paper>.9)from(el&&el.getBoundingClientRect?el:null);paperTo=0;view=null;body.classList.remove('sheet-on','away');
   for(const b of document.querySelectorAll('.top button[data-v]'))b.setAttribute('aria-current',false);
   if(!G)body.classList.remove('paper');
 }
 for(const b of document.querySelectorAll('.top button[data-v]'))b.addEventListener('click',()=>open(b.dataset.v,b));
-$('closeBtn').addEventListener('click',close);
+$('closeBtn').addEventListener('click',()=>close($('closeBtn')));
 // About: section links scroll the page; the current one gets the arrow
 const SEC=[...$('secNav').querySelectorAll('button')];
 SEC.forEach(b=>b.addEventListener('click',()=>{const t=$(b.dataset.t),sh=$('sheet');sh.scrollTo({top:b.dataset.t==='sec-about'?0:t.getBoundingClientRect().top+sh.scrollTop-150,behavior:'smooth'})}));
 $('sheet').addEventListener('scroll',()=>{if(view!=='about')return;let cur=SEC[0];for(const b of SEC)if($(b.dataset.t).getBoundingClientRect().top<innerHeight*.45)cur=b;for(const b of SEC)b.setAttribute('aria-current',b===cur)},{passive:true});
 
-$('home').addEventListener('click',close);
+$('home').addEventListener('click',()=>close($('home')));
 addEventListener('keydown',e=>{if(e.key==='Escape')close()});
 
 function frame(now){
@@ -905,7 +905,7 @@ function frame(now){
   if(!bind(2,mixT<1?prev:shown))bind(2,0);
   const swapMid=mixT<1?Math.sin(Math.PI*mixT):0,pMid=Math.sin(Math.PI*pe);
   c.uniform1f(U.mixT,mixT);c.uniform2f(U.inkO,ink[0]*cv.width,ink[1]*cv.height);
-  c.uniform1f(U.time,T);c.uniform1f(U.pR,pe);c.uniform1f(U.sigA,1-pe);
+  c.uniform1f(U.time,T);c.uniform1f(U.pR,pe);c.uniform1f(U.pInv,paperTo===0?1:0);c.uniform1f(U.sigA,1-pe);
   c.uniform1f(U.breathe,reduce?1:1.035-.035*Math.cos(T*Math.PI*2/20));
   stir*=.94;kick*=.95;
   // the gentle fisheye: a scroll or swipe bends it, a page change or a new photo pushes through it
