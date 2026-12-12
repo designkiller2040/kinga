@@ -19,6 +19,7 @@ body.go .back{opacity:0}
 #gl{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
 .grain{position:fixed;inset:-50%;width:200%;height:200%;pointer-events:none;z-index:4;opacity:0;mix-blend-mode:overlay;transition:opacity 1.2s;animation:grain 1.8s steps(1) infinite}
 body.go .grain{opacity:.2}
+body.sheet-on .grain{animation-play-state:paused}
 @keyframes grain{0%{transform:translate(0,0)}10%{transform:translate(-5%,-7%)}20%{transform:translate(-12%,4%)}30%{transform:translate(6%,-13%)}40%{transform:translate(-4%,16%)}50%{transform:translate(-14%,6%)}60%{transform:translate(12%,0)}70%{transform:translate(0,11%)}80%{transform:translate(2%,-9%)}90%{transform:translate(-8%,8%)}}
 
 /* loading screen */
@@ -89,7 +90,7 @@ body.paper .secnav button[aria-current=true],body.paper .secnav button:hover{col
 body.paper .secnav button{color:rgba(255,255,255,.38)}
 
 /* the white page that the ink pours in */
-.sheet{position:fixed;left:0;right:0;top:0;bottom:0;z-index:5;overflow-y:auto;opacity:0;visibility:hidden;transition:opacity .5s,visibility 0s .5s;padding:155px 16px 200px}
+.sheet{position:fixed;left:0;right:0;top:0;bottom:0;z-index:5;overflow-y:auto;overscroll-behavior:contain;overflow-anchor:none;opacity:0;visibility:hidden;transition:opacity .5s,visibility 0s .5s;padding:155px 16px 200px}
 body.sheet-on .sheet{background:#fff}
 body.sheet-on .sheet{opacity:1;visibility:visible;transition:opacity .9s}
 .view{display:none}
@@ -999,26 +1000,27 @@ function sheetTo(y){
   if(!sRun){sY=SH.scrollTop;sV=0}
   const d=Math.abs(y-sY);sTw={a:sY,b:y,t0:performance.now(),d:Math.min(1500,700+d*.35)};sT=y;sGo();
 }
-function sGo(){if(!sRun){sRun=1;sLast=performance.now();requestAnimationFrame(sStep)}}
+function sGo(){if(!sRun){sRun=1;sLast=0;requestAnimationFrame(sStep)}}
 function sStep(now){
   if(!sRun)return;
-  let dt=Math.min(.05,(now-sLast)/1000);sLast=now;
+  let dt=sLast?Math.min(.034,Math.max(0,(now-sLast)/1000)):1/60;sLast=now;   // frame time from the frame clock, so the glide keeps an even pace
   if(sTw){const k=Math.min(1,(now-sTw.t0)/sTw.d),e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;sY=sTw.a+(sTw.b-sTw.a)*e;sV=0;if(k>=1){sY=sTw.b;sTw=null}}
   else for(;dt>0;dt-=1/240){const h=Math.min(dt,1/240);sV+=(SW*SW*(sT-sY)-2*SW*sV)*h;sY+=sV*h}
   const m=sMax();if(sY<0||sY>m){sY=Math.max(0,Math.min(m,sY));sT=Math.max(0,Math.min(m,sT));sV=0}
-  SH.scrollTop=sY;sSet=SH.scrollTop;
-  if(!sTw&&Math.abs(sT-sY)<.4&&Math.abs(sV)<4){SH.scrollTop=sY=sT;sSet=SH.scrollTop;sRun=0;return}
+  if(!sTw&&Math.abs(sT-sY)<.5&&Math.abs(sV)<6){sY=sT;sRun=0}
+  sSet=sY;SH.scrollTop=sY;if(!sRun)return;
   requestAnimationFrame(sStep);
 }
-SH.addEventListener('wheel',e=>{
-  if(reduce||e.ctrlKey||Math.abs(e.deltaX)>Math.abs(e.deltaY))return;
+// the wheel works anywhere on screen while a page is open (not only over its text), except inside the editors and popups
+addEventListener('wheel',e=>{
+  if(paperTo!==1||reduce||e.ctrlKey||Math.abs(e.deltaX)>Math.abs(e.deltaY)||e.target.closest&&e.target.closest('.ed,.panel,.mv'))return;
   e.preventDefault();
   const dy=e.deltaY*(e.deltaMode===1?32:e.deltaMode===2?SH.clientHeight:1);
   if(!sRun){sY=sT=SH.scrollTop;sV=0}
   sTw=null;sT=Math.max(0,Math.min(sMax(),sT+dy));sGo();
 },{passive:false});
 // anything else that moves the page (keys, scrollbar, a jump to the top) takes over from the glide
-SH.addEventListener('scroll',()=>{if(sRun&&Math.abs(SH.scrollTop-sSet)>2){sRun=0;sTw=null;sV=0}},{passive:true});
+SH.addEventListener('scroll',()=>{if(sRun&&Math.abs(SH.scrollTop-sSet)>3){sRun=0;sTw=null;sV=0}},{passive:true});
 $('sheet').addEventListener('scroll',()=>{if(view!=='about')return;let cur=SEC[0];for(const b of SEC)if($(b.dataset.t).getBoundingClientRect().top<innerHeight*.45)cur=b;for(const b of SEC)b.setAttribute('aria-current',b===cur)},{passive:true});
 
 $('home').addEventListener('click',()=>close($('home')));
@@ -1034,7 +1036,8 @@ function frame(now){
   body.classList.toggle('sheet-on',paperTo===1&&paper>.93);
   body.classList.toggle('paper',paper>.55);
   c.uniform2f(U.pO,pO[0]*cv.width,pO[1]*cv.height);
-  if(paper>=1&&paperTo===1){c.uniform1f(U.pR,1);c.drawArrays(c.TRIANGLE_STRIP,0,4);owCheck(c);return}
+  if(paper>=1&&paperTo===1){if(!frame.w){c.uniform1f(U.pR,1);c.drawArrays(c.TRIANGLE_STRIP,0,4);frame.w=1}owCheck(c);return}   // under the white page: draw once, then rest so scrolling stays smooth
+  frame.w=0;
   // photos
   if(mixT<1)mixT=reduce?1:Math.min(1,(now-mixS)/mixD);
   if(!bind(0,shown)){bind(0,0)}
