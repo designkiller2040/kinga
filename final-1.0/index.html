@@ -744,7 +744,7 @@ function show(s){
   $('stack').innerHTML=`<p class="wlead">${esc(S.d)}</p>`+S.w.map(([f,t])=>{const q=LQ[f]||[1,1,''],m=t.match(/^(.*?),?\s*(\d{4})$/),name=m?m[1]:t,yr=m?m[2]:'';
     return `<figure class="wfig"><div class="wph" style="aspect-ratio:${q[0]}/${q[1]};--lq:url(${q[2]})"><img src="../img/${f}" alt="${esc(t)}" loading="lazy" decoding="async" onload="this.classList.add('in')"></div><figcaption><span>${esc(name)}</span><span>${yr}</span>${S.buy===false?'<span></span>':`<a href="${buyMail(S.t,name,yr)}">Available to purchase</a>`}</figcaption></figure>`}).join('');
 }
-$('sNav').addEventListener('click',e=>{const b=e.target.closest('button');if(b){show(+b.dataset.s);pick(+b.dataset.s,b);$('sheet').scrollTo({top:0,behavior:'smooth'})}});
+$('sNav').addEventListener('click',e=>{const b=e.target.closest('button');if(b){show(+b.dataset.s);pick(+b.dataset.s,b);sheetTo(0)}});
 const panel=$('rights');
 $('rightsBtn').addEventListener('click',e=>{e.stopPropagation();const o=panel.classList.toggle('open');$('rightsBtn').setAttribute('aria-expanded',o)});
 $('rightsClose').addEventListener('click',()=>{panel.classList.remove('open');$('rightsBtn').setAttribute('aria-expanded',false)});
@@ -954,7 +954,37 @@ for(const b of document.querySelectorAll('.top button[data-v]'))b.addEventListen
 $('closeBtn').addEventListener('click',()=>close($('closeBtn')));
 // About: section links scroll the page; the current one gets the arrow
 const SEC=[...$('secNav').querySelectorAll('button')];
-SEC.forEach(b=>b.addEventListener('click',()=>{const t=$(b.dataset.t),sh=$('sheet');sh.scrollTo({top:b.dataset.t==='sec-about'?0:t.getBoundingClientRect().top+sh.scrollTop-150,behavior:'smooth'})}));
+SEC.forEach(b=>b.addEventListener('click',()=>{const t=$(b.dataset.t),sh=$('sheet');sheetTo(b.dataset.t==='sec-about'?0:t.getBoundingClientRect().top+sh.scrollTop-150)}));
+// smooth scrolling on the inner pages: a wheel or trackpad flick glides with a soft start and a soft landing
+// (a critically damped spring, so it never bounces); touch keeps the phone's own scrolling, reduced motion keeps it plain
+const SH=$('sheet'),sMax=()=>Math.max(0,SH.scrollHeight-SH.clientHeight),SW=6.5;
+let sY=0,sV=0,sT=0,sRun=0,sLast=0,sTw=null,sSet=-1;
+function sheetTo(y){
+  y=Math.max(0,Math.min(sMax(),y));
+  if(reduce){SH.scrollTop=y;return}
+  if(!sRun){sY=SH.scrollTop;sV=0}
+  const d=Math.abs(y-sY);sTw={a:sY,b:y,t0:performance.now(),d:Math.min(1500,700+d*.35)};sT=y;sGo();
+}
+function sGo(){if(!sRun){sRun=1;sLast=performance.now();requestAnimationFrame(sStep)}}
+function sStep(now){
+  if(!sRun)return;
+  let dt=Math.min(.05,(now-sLast)/1000);sLast=now;
+  if(sTw){const k=Math.min(1,(now-sTw.t0)/sTw.d),e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;sY=sTw.a+(sTw.b-sTw.a)*e;sV=0;if(k>=1){sY=sTw.b;sTw=null}}
+  else for(;dt>0;dt-=1/240){const h=Math.min(dt,1/240);sV+=(SW*SW*(sT-sY)-2*SW*sV)*h;sY+=sV*h}
+  const m=sMax();if(sY<0||sY>m){sY=Math.max(0,Math.min(m,sY));sT=Math.max(0,Math.min(m,sT));sV=0}
+  SH.scrollTop=sY;sSet=SH.scrollTop;
+  if(!sTw&&Math.abs(sT-sY)<.4&&Math.abs(sV)<4){SH.scrollTop=sY=sT;sSet=SH.scrollTop;sRun=0;return}
+  requestAnimationFrame(sStep);
+}
+SH.addEventListener('wheel',e=>{
+  if(reduce||e.ctrlKey||Math.abs(e.deltaX)>Math.abs(e.deltaY))return;
+  e.preventDefault();
+  const dy=e.deltaY*(e.deltaMode===1?32:e.deltaMode===2?SH.clientHeight:1);
+  if(!sRun){sY=sT=SH.scrollTop;sV=0}
+  sTw=null;sT=Math.max(0,Math.min(sMax(),sT+dy));sGo();
+},{passive:false});
+// anything else that moves the page (keys, scrollbar, a jump to the top) takes over from the glide
+SH.addEventListener('scroll',()=>{if(sRun&&Math.abs(SH.scrollTop-sSet)>2){sRun=0;sTw=null;sV=0}},{passive:true});
 $('sheet').addEventListener('scroll',()=>{if(view!=='about')return;let cur=SEC[0];for(const b of SEC)if($(b.dataset.t).getBoundingClientRect().top<innerHeight*.45)cur=b;for(const b of SEC)b.setAttribute('aria-current',b===cur)},{passive:true});
 
 $('home').addEventListener('click',()=>close($('home')));
