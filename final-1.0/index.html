@@ -24,13 +24,8 @@ body.sheet-on .grain{animation-play-state:paused}
 @keyframes grain{0%{transform:translate(0,0)}10%{transform:translate(-5%,-7%)}20%{transform:translate(-12%,4%)}30%{transform:translate(6%,-13%)}40%{transform:translate(-4%,16%)}50%{transform:translate(-14%,6%)}60%{transform:translate(12%,0)}70%{transform:translate(0,11%)}80%{transform:translate(2%,-9%)}90%{transform:translate(-8%,8%)}}
 
 /* loading screen */
-.veil{position:fixed;inset:0;background:radial-gradient(circle at 50% 50%,rgba(0,0,0,0) var(--r,-40vmax),#000 calc(var(--r,-40vmax) + 26vmax));z-index:5;pointer-events:none}
-/* centred signature that writes itself first, then hands over to the top-left one */
-.sigc{position:fixed;left:50%;top:50%;width:min(62vw,560px);aspect-ratio:3100/700;translate:-50% -50%;color:#fff;z-index:7;pointer-events:none;transition:opacity 1.4s ease,filter 1.4s ease}
-.sigc svg,.sigc canvas{display:block;width:100%;height:100%}
-.sigc.clip{clip-path:inset(-10% 100% -10% 0);transition:clip-path 2.4s cubic-bezier(.6,.05,.3,1),opacity .9s ease,filter .9s ease}
-body.write .sigc.clip{clip-path:inset(-10% -2% -10% 0)}
-body.wrote .sigc{opacity:0;filter:blur(6px)}
+.veil{position:fixed;inset:0;background:#000;z-index:5;pointer-events:none;transition:opacity 2.6s cubic-bezier(.45,0,.25,1)}
+body.lit .veil{opacity:0}
 body.intro.gl .sig svg{opacity:1;transition:none}
 body:not(.s1) .sig{opacity:0}
 .sig{transition:opacity 1.6s ease}
@@ -1091,79 +1086,27 @@ let tY=null;
 addEventListener('touchstart',e=>{tY=e.touches[0].clientY},{passive:true});
 addEventListener('touchmove',e=>{if(paperTo||tY==null)return;const y=e.touches[0].clientY;kick=Math.min(.6,kick+Math.abs(y-tY)*.004);tY=y},{passive:true});
 
-// loading: black screen, her signature writes itself in the centre like a pen, fades, the photo opens from the centre, then the page (signature top-left) comes in together
+// loading: the page comes straight in; the photo swirls up out of black while the signature, menu, links and footer fade in with it
 const wait=ms=>new Promise(r=>setTimeout(r,reduce?0:ms));
-// pen: the ink floods along the signature's own lines, starting at the top of each stroke (the K first), one pen stroke after another.
-// Writing styles to compare: ?intro=a flow (default), b wet ink, c hand rhythm, d soft brush
-const INTRO=(new URLSearchParams(location.search).get('intro')||'a').toLowerCase();
-async function penWrite(box,dur,mode,onStart){
-  const dpr=Math.min(2,devicePixelRatio||1),W=Math.round(box.getBoundingClientRect().width*dpr),H=Math.round(W*700/3100);
-  const src=$('sigSvg').outerHTML.replace(' id="sigSvg"','').replace(/currentColor/g,'#fff').replace('<svg ',`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" `);
-  const img=new Image();img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(src);await img.decode();
-  const cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');x.drawImage(img,0,0,W,H);
-  const im=x.getImageData(0,0,W,H),d=im.data,N=W*H,A=new Uint8Array(N),T=new Float32Array(N).fill(-1),Cm=new Int32Array(N).fill(-1);
-  for(let i=0;i<N;i++){A[i]=d[i*4+3];d[i*4+3]=0}
-  const q=new Int32Array(N),nb=(i,fn)=>{const px=i%W,py=(i-px)/W;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const nx=px+dx,ny=py+dy;if(nx>=0&&ny>=0&&nx<W&&ny<H)fn(ny*W+nx)}};
-  const comps=[];
-  for(let cx=0;cx<W;cx++)for(let cy=0;cy<H;cy++){ // find each unconnected stroke, left to right
-    const s0=cy*W+cx;if(A[s0]<40||Cm[s0]>=0)continue;
-    const id=comps.length;let h=0,t=0,mn=W,mx=0;q[t++]=s0;Cm[s0]=id;
-    while(h<t){const i=q[h++],px=i%W;if(px<mn)mn=px;if(px>mx)mx=px;nb(i,j=>{if(A[j]>=40&&Cm[j]<0){Cm[j]=id;q[t++]=j}})}
-    const px=q.slice(0,t);
-    let seed=px[0],by=H;const lim=mn+(mx-mn)*.25+2; // the pen sets down at the top of the stroke's left part (top of the K)
-    for(const i of px){const X=i%W,Y=(i-X)/W;if(X<=lim&&Y<by){by=Y;seed=i}}
-    h=0;t=0;q[t++]=seed;T[seed]=0;let len=1;
-    while(h<t){const i=q[h++],v=T[i]+1;if(v>len)len=v;nb(i,j=>{if(Cm[j]===id&&T[j]<0){T[j]=v;q[t++]=j}})}
-    comps.push({px,len});
-  }
-  const ink=[];
-  for(let i=0;i<N;i++)if(A[i]){if(A[i]<40){let b=1e9,c=-1;nb(i,j=>{if(A[j]>=40&&T[j]>=0&&T[j]<b){b=T[j];c=Cm[j]}});T[i]=c<0?0:b;Cm[i]=c<0?0:c}ink.push(i)}
-  // timeline: each stroke has a start and a length; c pauses longer at pen lifts
-  const gap=W*(mode==='c'?.09:.035);let off=0;for(const c of comps){c.s=off;off+=c.len+gap}
-  const end=off-gap,F=W*(mode==='d'?.15:.012),WET=W*.08;
-  let wet=null,wx=null,wim=null;
-  if(mode==='b'){wet=document.createElement('canvas');wet.width=W;wet.height=H;wet.style.cssText='position:absolute;inset:0;filter:blur(4px);opacity:1';wx=wet.getContext('2d');wim=wx.createImageData(W,H);for(let i=0;i<N;i++){wim.data[i*4]=wim.data[i*4+1]=wim.data[i*4+2]=255}}
-  x.clearRect(0,0,W,H);box.innerHTML='';box.style.position='fixed';box.append(cv);if(wet)box.append(wet);
-  const eio=p=>p<.5?2*p*p:1-(-2*p+2)**2/2,soft=p=>p*p*(3-2*p);
-  onStart&&onStart();
-  return new Promise(res=>{const s=performance.now();const f=()=>{
-    const p=Math.min(1,(performance.now()-s)/dur),tt=(mode==='c'?p:eio(p))*(end+F);
-    const pos=comps.map(c=>{const l=(tt-c.s)/c.len;return mode==='c'?soft(Math.max(0,Math.min(1,l)))*c.len+(l>1?(tt-c.s-c.len):0):tt-c.s});
-    const wd=wim&&wim.data;
-    for(const i of ink){const P=pos[Cm[i]],g=P-T[i],k=g/F;let a=k<=0?0:k>=1?A[i]:A[i]*k;if(mode==='d'&&k>0&&k<1)a=A[i]*Math.pow(k,.6);d[i*4+3]=a;
-      if(wd)wd[i*4+3]=g>0&&g<WET?A[i]*(1-g/WET):0}
-    x.putImageData(im,0,0);if(wx)wx.putImageData(wim,0,0);
-    if(p<1)requestAnimationFrame(f);else{if(wet)wet.remove();res()}};requestAnimationFrame(f)});
-}
 async function enter(){
   body.classList.add('intro');
-  const sc=document.createElement('div');sc.className='sigc';sc.setAttribute('aria-hidden','true');if(reduce)sc.innerHTML=$('sigSvg').outerHTML.replace(' id="sigSvg"','');body.append(sc); // empty until the pen starts, so the whole signature never flashes first
   const ready=G?pics[0].decode().catch(()=>{}):new Promise(r=>{const i=new Image();i.onload=i.onerror=r;i.src=BG[0]});
-  await wait(300);
-  let penOn;const penStarted=new Promise(r=>penOn=r);
-  const PD=INTRO==='c'?3200:2800;
-  const written=reduce?(penOn(),Promise.resolve()):penWrite(sc,PD,INTRO,penOn).catch(()=>{penOn();sc.innerHTML=$('sigSvg').outerHTML.replace(' id="sigSvg"','');sc.classList.add('clip');sc.offsetWidth;body.classList.add('write');return wait(2400)});
-  await Promise.all([Promise.race([ready,wait(5000)]),penStarted.then(()=>wait(PD*.5))]); // the photo starts spreading halfway through the writing
-  written.then(()=>wait(500)).then(()=>body.classList.add('wrote')); // the signature fades out once written, while the ink keeps growing
+  await Promise.race([ready,wait(5000)]);
   let swirl=Promise.resolve();
   if(G){
     bind(0,0);bind(2,0);boost=1.3;
     const s=performance.now(),D=reduce?1:4200;
-    swirl=new Promise(res=>{const f=n=>{const t=Math.min(1,(n-s)/D);boost=1.3*(1-ease(t));t<1?requestAnimationFrame(f):res()};requestAnimationFrame(f)});
+    swirl=new Promise(res=>{const f=()=>{const t=Math.min(1,(performance.now()-s)/D);boost=1.3*(1-ease(t));t<1?requestAnimationFrame(f):res()};requestAnimationFrame(f)});
   }
-  body.classList.add('lit'); // the photo spreads out from the centre like ink in water (WebGL), or opens in a soft circle without it
-  const veil=document.querySelector('.veil'),vs=performance.now(),VD=reduce?1:G?3200:2600;
-  if(G)veil.style.opacity=0;
-  const opened=new Promise(res=>{const f=()=>{const t=Math.min(1,(performance.now()-vs)/VD),e=1-(1-t)**3;if(G)inkIn=t<1?(t<.5?2*t*t:1-(-2*t+2)**2/2):1;else veil.style.setProperty('--r',(-40+130*e)+'vmax');t<1?requestAnimationFrame(f):(veil.style.opacity=0,res())};requestAnimationFrame(f)});
-  await wait(G?3300:2400);body.classList.add('s1','s2','s3','go');
-  {const s=performance.now(),f=()=>{const t=Math.min(1,(performance.now()-s)/(reduce?1:2800));sigOn=t<.5?4*t*t*t:1-(-2*t+2)**3/2;if(t<1)requestAnimationFrame(f)};requestAnimationFrame(f)} // the signature drawn in the picture fades in with the rest, never pops
-  await opened;
-  await wait(3000);body.classList.remove('intro');sc.remove();
+  body.classList.add('lit');
+  await wait(500);body.classList.add('s1','s2','s3','go');
+  {const s=performance.now(),f=()=>{const t=Math.min(1,(performance.now()-s)/(reduce?1:2800));sigOn=t<.5?4*t*t*t:1-(-2*t+2)**3/2;if(t<1)requestAnimationFrame(f)};requestAnimationFrame(f)} // the signature drawn in the picture fades in with the rest
+  await wait(3400);body.classList.remove('intro');
   await swirl;boost=0;pics.slice(1).forEach(p=>p.decode().catch(()=>{}));
 }
 G=initGL();
 size();
-if(G){body.classList.add('gl');G.c.uniform1f(G.U.mixT,1);inkIn=reduce?1:0;sigOn=reduce?1:0}
+if(G){body.classList.add('gl');G.c.uniform1f(G.U.mixT,1);inkIn=1;sigOn=reduce?1:0}
 else{ // no WebGL: plain photo behind, swapping on hover
   const s=document.createElement('style');s.textContent=`.back{background:#111 url(${BG[0]}) center/cover;opacity:1!important;transition:background-image .6s}.sheet{background:#fff}body.paper .back{opacity:0!important}`;document.head.append(s);
   for(const b of $('links').querySelectorAll('button'))b.addEventListener('pointerenter',()=>$('back').style.backgroundImage=`url(${BG[+b.dataset.s]})`);
@@ -1177,12 +1120,12 @@ requestAnimationFrame(frame);
 // whatever happens in the intro (an error, an image that never decodes), the page always ends up shown
 function introDone(){
   if(body.classList.contains('go'))return;
-  inkIn=1;sigOn=1;const v=document.querySelector('.veil');if(v)v.style.opacity=0;
-  body.classList.add('lit','wrote','s1','s2','s3','go');
-  setTimeout(()=>{body.classList.remove('intro');const sc=document.querySelector('.sigc');if(sc)sc.remove()},3000);
+  inkIn=1;sigOn=1;
+  body.classList.add('lit','s1','s2','s3','go');
+  setTimeout(()=>body.classList.remove('intro'),3000);
 }
 enter().catch(e=>{console.error('intro',e);introDone()});
-setTimeout(introDone,16000);
+setTimeout(introDone,10000);
 if(reduce)$('grain').style.animation='none';
 
 /* ---------- head tracking: camera if allowed, otherwise the mouse (or the phone's tilt) stands in ---------- */
