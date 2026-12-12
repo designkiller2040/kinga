@@ -689,7 +689,9 @@ const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const $=id=>document.getElementById(id);
 const body=document.body, cv=$('gl'), sigSvg=$('sigSvg');
 // the one photo, and the photo each series soaks in when you hover it
-const BG=['../img/sp10w.jpg','../img/vz06.jpg','../img/pw02.jpg','../img/sp-om.jpg']; // 3 = second Silent presence photo in the home slideshow
+// photos behind the home page: 0-2 are the first photo of each group, the rest are the next ones
+const BG=['../img/sp-om.jpg','../img/vz06.jpg','../img/pw02.jpg','../img/home-2.jpg','../img/home-3.jpg','../img/vz04.jpg','../img/vz08.jpg','../img/pw01.jpg','../img/pw03.jpg'];
+const GROUP=[[0,3,4],[1,5,6],[2,7,8]]; // home / Silent presence, Viazalka Practice, Parallel works, each shown one by one
 const load=src=>{const im=new Image();im.decoding='async';im.src=src;return im};
 const pics=BG.map(load);
 
@@ -711,7 +713,7 @@ function show(s){
   $('stack').innerHTML=`<p class="wlead">${esc(S.d)}</p>`+S.w.map(([f,t])=>{const m=t.match(/^(.*?),?\s*(\d{4})$/),name=m?m[1]:t,yr=m?m[2]:'';
     return `<figure class="wfig"><img src="../img/${f}" alt="${esc(t)}" loading="lazy"><figcaption><span>${esc(name)}</span><span>${yr}</span>${S.buy===false?'<span></span>':`<a href="mailto:kinga.gradowska@gmail.com?subject=${encodeURIComponent(t)}">Available to purchase</a>`}</figcaption></figure>`}).join('');
 }
-$('sNav').addEventListener('click',e=>{const b=e.target.closest('button');if(b){show(+b.dataset.s);swap(+b.dataset.s,b);$('sheet').scrollTo({top:0,behavior:'smooth'})}});
+$('sNav').addEventListener('click',e=>{const b=e.target.closest('button');if(b){show(+b.dataset.s);pick(+b.dataset.s,b);$('sheet').scrollTo({top:0,behavior:'smooth'})}});
 const panel=$('rights');
 $('rightsBtn').addEventListener('click',e=>{e.stopPropagation();const o=panel.classList.toggle('open');$('rightsBtn').setAttribute('aria-expanded',o)});
 $('rightsClose').addEventListener('click',()=>{panel.classList.remove('open');$('rightsBtn').setAttribute('aria-expanded',false)});
@@ -863,15 +865,16 @@ function swap(s,el){
   if(s===shown)return;
   if(mixT<.5){shown=s}else{prev=shown;shown=s;mixT=0;mixS=performance.now()}
   if(el){const r=el.getBoundingClientRect();ink=[(r.left+r.width/2)/innerWidth,(r.top+r.height/2)/innerHeight]}else ink=[.5,.5];
-  if(el)for(const b of $('links').querySelectorAll('button'))b.setAttribute('aria-current',+b.dataset.s===s);
+  if(el)for(const b of $('links').querySelectorAll('button'))b.setAttribute('aria-current',GROUP[+b.dataset.s].includes(s));
 }
-// home slideshow: the first Silent presence photo and the second one take turns, unless you're hovering a series
-let lastHover=0;
-setInterval(()=>{if(paperTo!==0||performance.now()-lastHover<5000||(shown!==0&&shown!==3)||mixT<1)return;swap(shown===0?3:0)},7000);
+// slideshow: the photos of the current group change one by one (home = the three home photos; hovering a series switches to its group)
+let lastHover=0,grp=0,gi=0;
+const pick=(g,el)=>{if(g!==grp){grp=g;gi=0}swap(GROUP[grp][gi],el)};
+setInterval(()=>{if(paperTo!==0||performance.now()-lastHover<2500||mixT<1)return;gi=(gi+1)%GROUP[grp].length;swap(GROUP[grp][gi])},7000);
 for(const b of $('links').querySelectorAll('button')){
-  b.addEventListener('pointerenter',()=>{lastHover=performance.now();swap(+b.dataset.s,b)});
-  b.addEventListener('focus',()=>swap(+b.dataset.s,b));
-  b.addEventListener('click',()=>{swap(+b.dataset.s,b);show(+b.dataset.s);open('works',b)});
+  b.addEventListener('pointerenter',()=>{lastHover=performance.now();pick(+b.dataset.s,b)});
+  b.addEventListener('focus',()=>pick(+b.dataset.s,b));
+  b.addEventListener('click',()=>{pick(+b.dataset.s,b);show(+b.dataset.s);open('works',b)});
 }
 
 // pages: the photo dissolves into white from the link you clicked, then the page fades in; closing shrinks it back
