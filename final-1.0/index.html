@@ -686,7 +686,7 @@ $('rightsClose').addEventListener('click',()=>{panel.classList.remove('open');$(
 /* grain tile */
 {const N=256,c=document.createElement('canvas');c.width=c.height=N;const x=c.getContext('2d'),d=x.createImageData(N,N);
  for(let i=0;i<d.data.length;i+=4){const v=128+(Math.random()+Math.random()+Math.random()-1.5)*95;d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=255}
- x.putImageData(d,0,0);c.toBlob(b=>{if(b)$('grain').style.background=`url(${URL.createObjectURL(b)}) 0 0/${N/(devicePixelRatio||1)*1.5}px`})}
+ x.putImageData(d,0,0);c.toBlob(b=>{if(b)$('grain').style.background=`url(${URL.createObjectURL(b)}) 0 0/${N/(devicePixelRatio||1)}px`})}
 
 /* ---------- the liquid canvas ---------- */
 const FS=`precision highp float;
