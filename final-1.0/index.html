@@ -768,7 +768,7 @@ const body=document.body, cv=$('gl'), sigSvg=$('sigSvg');
 const BG=['../img/sp-om.jpg','../img/vz-home-3.jpg','../img/pw02.jpg','../img/home-2.jpg','../img/home-3.jpg','../img/vz-home-1.jpg','../img/vz-home-2.jpg','../img/pw01.jpg','../img/pw03.jpg'];
 // one photo per series per page load (alona, Dec 12): each visit moves every series on to its next photo, then wraps.
 // Silent presence starts with the pink mirrored work (home-2), then home-3, then sp-om.
-{const ORDER=[[3,4,0],[1,6],[2,7,8]]; // vz-home-1 (graffiti-wall portrait) taken out of the rotation (alona, Dec 12)let n=0;try{n=+localStorage.getItem('kg-visit')||0;localStorage.setItem('kg-visit',String(n+1))}catch(e){}
+{const ORDER=[[3,4,0],[1,6],[2,7,8]]; /* vz-home-1 (graffiti-wall portrait) taken out of the rotation (alona, Dec 12) */let n=0;try{n=+localStorage.getItem('kg-visit')||0;localStorage.setItem('kg-visit',String(n+1))}catch(e){}
  const pickd=ORDER.map(o=>BG[o[n%o.length]]);BG.length=0;BG.push(...pickd)}
 const GROUP=[[0],[1],[2]]; // Silent presence (home), Viazalka Practice, Parallel works: this load's photo for each
 // a photo is only handed to the GPU once fully decoded (an undecoded image can upload as black)
