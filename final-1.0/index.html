@@ -24,7 +24,7 @@ body.go .grain{opacity:.2}
 /* loading screen */
 .veil{position:fixed;inset:0;background:radial-gradient(circle at 50% 50%,rgba(0,0,0,0) var(--r,-40vmax),#000 calc(var(--r,-40vmax) + 26vmax));z-index:5;pointer-events:none}
 /* centred signature that writes itself first, then hands over to the top-left one */
-.sigc{position:fixed;left:50%;top:50%;width:min(62vw,560px);aspect-ratio:3100/700;translate:-50% -50%;color:#fff;z-index:7;pointer-events:none;transition:opacity 1.4s ease,filter 1.4s ease}
+.sigc{position:fixed;left:50%;top:50%;width:min(62vw,560px);aspect-ratio:3100/700;translate:-50% -50%;color:#fff;z-index:7;pointer-events:none;transition:opacity .9s ease,filter .9s ease}
 .sigc svg,.sigc canvas{display:block;width:100%;height:100%}
 .sigc.clip{clip-path:inset(-10% 100% -10% 0);transition:clip-path 2.4s cubic-bezier(.6,.05,.3,1),opacity .9s ease,filter .9s ease}
 body.write .sigc.clip{clip-path:inset(-10% -2% -10% 0)}
@@ -155,6 +155,9 @@ body.sheet-on.on-works .wnav,body.sheet-on.on-works .wdesc{opacity:1;visibility:
 /* mobile move editor (open with #move): drag elements, offsets apply only on phones */
 .mv{position:fixed;left:8px;right:8px;bottom:8px;z-index:40;background:#fff;color:#000;font:13px/1.3 Helvetica,Arial,sans-serif;border-radius:12px;box-shadow:0 10px 40px rgba(0,0,0,.3);padding:10px 12px;display:none}
 .mv.on{display:block}
+.mv.up{bottom:auto;top:8px}
+.mv #mvFlip{flex:0 0 46px;font-size:18px}
+body.dragging .mv{opacity:.15;pointer-events:none}
 .mv p{margin:0 0 8px}
 .mv .row{display:flex;gap:6px}
 .mv .row button{flex:1;min-height:38px;border:1px solid #000;border-radius:8px;text-align:center;font-size:13px}
@@ -674,7 +677,7 @@ c31 -16 97 -80 112 -107 16 -32 89 -252 114 -346 10 -38 30 -104 44 -145 15
 </footer>
 <aside class="mv" id="mv" aria-label="Mobile layout editor">
   <p id="mvMsg">Drag any outlined element. Changes only apply on phones.</p>
-  <div class="row"><button id="mvReset">Reset</button><button class="pri" id="mvCopy">Copy settings</button><button id="mvDone">Done</button></div>
+  <div class="row"><button id="mvFlip" aria-label="Move this panel to the other edge">⇅</button><button id="mvReset">Reset</button><button class="pri" id="mvCopy">Copy settings</button><button id="mvDone">Done</button></div>
   <textarea id="mvOut" readonly aria-label="Your settings"></textarea>
 </aside>
 <aside class="ed" id="ed" aria-label="Size editor">
@@ -710,7 +713,8 @@ const body=document.body, cv=$('gl'), sigSvg=$('sigSvg');
 // photos behind the home page: 0-2 are the first photo of each group, the rest are the next ones
 const BG=['../img/sp-om.jpg','../img/vz-home-3.jpg','../img/pw02.jpg','../img/home-2.jpg','../img/home-3.jpg','../img/vz-home-1.jpg','../img/vz-home-2.jpg','../img/pw01.jpg','../img/pw03.jpg'];
 const GROUP=[[0,3,4],[1,5,6],[2,7,8]]; // home / Silent presence, Viazalka Practice, Parallel works, each shown one by one
-const load=src=>{const im=new Image();im.decoding='async';im.src=src;return im};
+// a photo is only handed to the GPU once fully decoded (an undecoded image can upload as black)
+const load=src=>{const im=new Image();im.ok=false;im.src=src;im.dec=im.decode().then(()=>{im.ok=true},()=>new Promise(r=>{const f=()=>{im.ok=!!im.naturalWidth;r()};im.complete?f():im.addEventListener('load',f,{once:true})}));return im};
 const pics=BG.map(load);
 
 /* ---------- works gallery ---------- */
@@ -874,7 +878,7 @@ function size(){
 /* one GL texture per photo */
 const TX=[];
 function tx(i){let t=TX[i];if(t&&t.tex)return t;t=TX[i]||(TX[i]={im:pics[i],tex:null});
-  if(!t.im.complete||!t.im.naturalWidth)return null;
+  if(!t.im.ok||!t.im.naturalWidth)return null;
   const c=G.c;t.tex=c.createTexture();c.activeTexture(c.TEXTURE3);c.bindTexture(c.TEXTURE_2D,t.tex);texParams(c);
   c.texImage2D(c.TEXTURE_2D,0,c.RGBA,c.RGBA,c.UNSIGNED_BYTE,t.im);return t}
 function bind(unit,i){const t=tx(i);if(!t)return false;const c=G.c;c.activeTexture(c.TEXTURE0+unit);c.bindTexture(c.TEXTURE_2D,t.tex);
@@ -889,7 +893,9 @@ const ease=t=>t<.5?4*t*t*t:1-(-2*t+2)**3/2;
 
 // hover a series: its photo soaks in through the distortion
 function swap(s,el,d){
-  if(s===shown)return;mixD=d||1700;
+  if(s===shown)return;
+  if(!pics[s].ok){pics[s].dec.then(()=>{if(pics[s].ok)swap(s,el,d)});return}   // wait until it can really show
+  mixD=d||1700;
   if(mixT<.5){shown=s}else{prev=shown;shown=s;mixT=0;mixS=performance.now()}
   if(el){const r=el.getBoundingClientRect();ink=[(r.left+r.width/2)/innerWidth,(r.top+r.height/2)/innerHeight]}else ink=[.5,.5];
   if(el)for(const b of $('links').querySelectorAll('button'))b.setAttribute('aria-current',GROUP[+b.dataset.s].includes(s));
@@ -897,7 +903,7 @@ function swap(s,el,d){
 // slideshow: the photos of the current group change one by one (home = the three home photos; hovering a series switches to its group)
 let lastHover=0,grp=0,gi=0;
 const pick=(g,el)=>{if(g!==grp){grp=g;gi=0}swap(GROUP[grp][gi],el)};
-setInterval(()=>{if(body.classList.contains('intro')||paperTo!==0||performance.now()-lastHover<2500||mixT<1)return;gi=(gi+1)%GROUP[grp].length;swap(GROUP[grp][gi],null,3600)},10000);
+setInterval(()=>{if(body.classList.contains('intro')||paperTo!==0||performance.now()-lastHover<2500||mixT<1)return;gi=(gi+1)%GROUP[grp].length;swap(GROUP[grp][gi],null,5200)},10000);
 for(const b of $('links').querySelectorAll('button')){
   b.addEventListener('pointerenter',()=>{lastHover=performance.now();pick(+b.dataset.s,b)});
   b.addEventListener('focus',()=>pick(+b.dataset.s,b));
@@ -950,7 +956,7 @@ function frame(now){
   const swapMid=mixT<1?Math.sin(Math.PI*mixT):0,pMid=Math.sin(Math.PI*pe);
   c.uniform1f(U.mixT,mixT);c.uniform2f(U.inkO,ink[0]*cv.width,ink[1]*cv.height);
   c.uniform1f(U.time,T);c.uniform1f(U.pR,pe);c.uniform1f(U.pInv,paperTo===0?1:0);c.uniform1f(U.sigA,(1-pe)*sigOn);c.uniform1f(U.inkIn,inkIn);
-  c.uniform1f(U.breathe,reduce?1:1.035-.035*Math.cos(T*Math.PI*2/20));
+  c.uniform1f(U.breathe,reduce?1:1.035-.035*Math.cos(T*Math.PI*2/32));
   stir*=.94;kick*=.95;
   // the gentle fisheye: a scroll or swipe bends it, a page change or a new photo pushes through it
   c.uniform1f(U.warp,reduce?0:Math.min(.8,kick+.35*pMid+.3*swapMid));
@@ -997,8 +1003,9 @@ async function enter(){
   const ready=G?pics[0].decode().catch(()=>{}):new Promise(r=>{const i=new Image();i.onload=i.onerror=r;i.src=BG[0]});
   await wait(300);
   const written=reduce?Promise.resolve():penWrite(sc,2800).catch(()=>{sc.innerHTML=$('sigSvg').outerHTML.replace(' id="sigSvg"','');sc.classList.add('clip');sc.offsetWidth;body.classList.add('write');return wait(2400)});
-  await Promise.all([ready,written.then(()=>wait(500))]);
-  wait(1300).then(()=>body.classList.add('wrote')); // the photo starts spreading under the signature; it fades out while the ink grows
+  await Promise.all([ready,written.then(()=>wait(1100))]);
+  body.classList.add('wrote');
+  await wait(450);
   let swirl=Promise.resolve();
   if(G){
     bind(0,0);bind(2,0);boost=1.3;
@@ -1075,7 +1082,7 @@ async function startCam(){
  $('camYes').addEventListener('click',()=>{mark();hide();startCam()});
  $('camNo').addEventListener('click',()=>{mark();hide()});
  $('camClose').addEventListener('click',()=>{mark();hide()});
- if(!TOUCH&&!asked&&!reduce&&navigator.mediaDevices)setTimeout(function t(){if(body.classList.contains('intro'))return setTimeout(t,1500);if(!paperTo&&!panel.classList.contains('open'))ask.classList.add('open')},9000);
+ if(!TOUCH&&!asked&&!reduce&&navigator.mediaDevices)setTimeout(function t(){if(body.classList.contains('intro'))return setTimeout(t,1500);if(!paperTo&&!panel.classList.contains('open')&&!body.classList.contains('moving'))ask.classList.add('open')},9000);
  $('rightsBtn').addEventListener('click',hide);}
 
 /* ---------- size editor: sliders write CSS variables, kept in this browser; Copy settings gives them to Claude ---------- */
@@ -1162,16 +1169,17 @@ const apply=()=>{st.textContent='@media (max-width:760px){'+Object.entries(M).ma
   try{localStorage.setItem(KEY,JSON.stringify(M))}catch(e){};if(G)requestAnimationFrame(()=>sigTexture())};
 const mv=$('mv'),msg=$('mvMsg');let on=false,d=null;
 const els=()=>T.flatMap(([q,n])=>[...document.querySelectorAll(q)].map(el=>(el.dataset.mvq=q,el.dataset.mvn=n,el)));
-const show=v=>{on=v;mv.classList.toggle('on',v);body.classList.toggle('moving',v);for(const el of els())el.classList.toggle('mvt',v);
+const show=v=>{on=v;mv.classList.toggle('on',v);if(v){$('camAsk').classList.remove('open');$('rights')&&$('rights').classList.remove('open')}body.classList.toggle('moving',v);for(const el of els())el.classList.toggle('mvt',v);
   if(!v&&location.hash==='#move')history.replaceState(null,'',location.pathname+location.search)};
 addEventListener('pointerdown',e=>{if(!on)return;const el=e.target.closest('.mvt');if(!el||mv.contains(e.target))return;
-  e.preventDefault();e.stopPropagation();const q=el.dataset.mvq,o=M[q]||[0,0];d={el,q,sx:e.clientX,sy:e.clientY,o};
+  e.preventDefault();e.stopPropagation();const q=el.dataset.mvq,o=M[q]||[0,0];d={el,q,sx:e.clientX,sy:e.clientY,o};body.classList.add('dragging');
   for(const x of document.querySelectorAll('.mvon'))x.classList.remove('mvon');el.classList.add('mvon');msg.textContent=el.dataset.mvn+`: ${o[0]}, ${o[1]}`},true);
 addEventListener('pointermove',e=>{if(!d)return;e.preventDefault();const x=Math.round(d.o[0]+e.clientX-d.sx),y=Math.round(d.o[1]+e.clientY-d.sy);
   M[d.q]=[x,y];d.el.style.translate=x+'px '+y+'px';msg.textContent=d.el.dataset.mvn+`: ${x}, ${y}`},{passive:false});
-addEventListener('pointerup',()=>{if(!d)return;d.el.style.translate='';d=null;apply()});
+addEventListener('pointerup',()=>{if(!d)return;body.classList.remove('dragging');d.el.style.translate='';d=null;apply()});
 addEventListener('click',e=>{if(on&&e.target.closest('.mvt')&&!mv.contains(e.target)){e.preventDefault();e.stopPropagation()}},true);
 $('mvDone').addEventListener('click',()=>show(false));
+$('mvFlip').addEventListener('click',()=>mv.classList.toggle('up'));
 $('mvReset').addEventListener('click',()=>{M={};apply();$('mvOut').classList.remove('on');msg.textContent='Everything is back where it was.'});
 $('mvCopy').addEventListener('click',async()=>{
   const lines=T.filter(([q])=>M[q]&&(M[q][0]||M[q][1])).map(([q,n])=>`${n}: ${M[q][0]>=0?'right':'left'} ${Math.abs(M[q][0])}px, ${M[q][1]>=0?'down':'up'} ${Math.abs(M[q][1])}px  (${q})`);
