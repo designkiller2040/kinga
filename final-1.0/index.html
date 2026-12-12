@@ -22,13 +22,13 @@ body.go .grain{opacity:.2}
 @keyframes grain{0%{transform:translate(0,0)}10%{transform:translate(-5%,-7%)}20%{transform:translate(-12%,4%)}30%{transform:translate(6%,-13%)}40%{transform:translate(-4%,16%)}50%{transform:translate(-14%,6%)}60%{transform:translate(12%,0)}70%{transform:translate(0,11%)}80%{transform:translate(2%,-9%)}90%{transform:translate(-8%,8%)}}
 
 /* loading screen */
-.veil{position:fixed;inset:0;background:#000;z-index:5;pointer-events:none;transition:opacity 2.8s cubic-bezier(.45,0,.2,1)}
+.veil{position:fixed;inset:0;background:radial-gradient(circle at 50% 50%,rgba(0,0,0,0) var(--r,-40vmax),#000 calc(var(--r,-40vmax) + 26vmax));z-index:5;pointer-events:none}
 /* centred signature that writes itself first, then hands over to the top-left one */
-.sigc{position:fixed;left:50%;top:50%;width:min(62vw,560px);translate:-50% -50%;color:#fff;z-index:7;pointer-events:none;clip-path:inset(-10% 100% -10% 0);transition:clip-path 2.4s cubic-bezier(.6,.05,.3,1),opacity .9s ease,filter .9s ease}
-.sigc svg{display:block;width:100%;height:auto}
-body.write .sigc{clip-path:inset(-10% -2% -10% 0)}
+.sigc{position:fixed;left:50%;top:50%;width:min(62vw,560px);aspect-ratio:3100/700;translate:-50% -50%;color:#fff;z-index:7;pointer-events:none;transition:opacity .9s ease,filter .9s ease}
+.sigc svg,.sigc canvas{display:block;width:100%;height:100%}
+.sigc.clip{clip-path:inset(-10% 100% -10% 0);transition:clip-path 2.4s cubic-bezier(.6,.05,.3,1),opacity .9s ease,filter .9s ease}
+body.write .sigc.clip{clip-path:inset(-10% -2% -10% 0)}
 body.wrote .sigc{opacity:0;filter:blur(6px)}
-body.lit .veil{opacity:0}
 body.intro.gl .sig svg{opacity:1;transition:none}
 body:not(.s1) .sig{opacity:0}
 .sig{transition:opacity 1.6s ease}
@@ -858,14 +858,14 @@ function bind(unit,i){const t=tx(i);if(!t)return false;const c=G.c;c.activeTextu
 
 /* state */
 let hx=0,hy=0,tx0=0,ty0=0,headSrc='mouse',stir=0,boost=0,kick=0,lastP=null,t0=performance.now();
-let shown=0,prev=0,mixT=1,mixS=0,ink=[.5,.5];
+let shown=0,prev=0,mixT=1,mixS=0,mixD=1700,ink=[.5,.5];
 let paper=0,paperTo=0;    // 0 = photo, 1 = white page
 const smearBase=.35;
 const ease=t=>t<.5?4*t*t*t:1-(-2*t+2)**3/2;
 
 // hover a series: its photo soaks in through the distortion
-function swap(s,el){
-  if(s===shown)return;
+function swap(s,el,d){
+  if(s===shown)return;mixD=d||1700;
   if(mixT<.5){shown=s}else{prev=shown;shown=s;mixT=0;mixS=performance.now()}
   if(el){const r=el.getBoundingClientRect();ink=[(r.left+r.width/2)/innerWidth,(r.top+r.height/2)/innerHeight]}else ink=[.5,.5];
   if(el)for(const b of $('links').querySelectorAll('button'))b.setAttribute('aria-current',GROUP[+b.dataset.s].includes(s));
@@ -873,7 +873,7 @@ function swap(s,el){
 // slideshow: the photos of the current group change one by one (home = the three home photos; hovering a series switches to its group)
 let lastHover=0,grp=0,gi=0;
 const pick=(g,el)=>{if(g!==grp){grp=g;gi=0}swap(GROUP[grp][gi],el)};
-setInterval(()=>{if(paperTo!==0||performance.now()-lastHover<2500||mixT<1)return;gi=(gi+1)%GROUP[grp].length;swap(GROUP[grp][gi])},7000);
+setInterval(()=>{if(body.classList.contains('intro')||paperTo!==0||performance.now()-lastHover<2500||mixT<1)return;gi=(gi+1)%GROUP[grp].length;swap(GROUP[grp][gi],null,3600)},10000);
 for(const b of $('links').querySelectorAll('button')){
   b.addEventListener('pointerenter',()=>{lastHover=performance.now();pick(+b.dataset.s,b)});
   b.addEventListener('focus',()=>pick(+b.dataset.s,b));
@@ -920,7 +920,7 @@ function frame(now){
   c.uniform2f(U.pO,pO[0]*cv.width,pO[1]*cv.height);
   if(paper>=1&&paperTo===1){c.uniform1f(U.pR,1);c.drawArrays(c.TRIANGLE_STRIP,0,4);return}
   // photos
-  if(mixT<1)mixT=reduce?1:Math.min(1,(now-mixS)/1700);
+  if(mixT<1)mixT=reduce?1:Math.min(1,(now-mixS)/mixD);
   if(!bind(0,shown)){bind(0,0)}
   if(!bind(2,mixT<1?prev:shown))bind(2,0);
   const swapMid=mixT<1?Math.sin(Math.PI*mixT):0,pMid=Math.sin(Math.PI*pe);
@@ -941,24 +941,52 @@ let tY=null;
 addEventListener('touchstart',e=>{tY=e.touches[0].clientY},{passive:true});
 addEventListener('touchmove',e=>{if(paperTo||tY==null)return;const y=e.touches[0].clientY;kick=Math.min(.6,kick+Math.abs(y-tY)*.004);tY=y},{passive:true});
 
-// loading: black screen, her signature writes itself in the centre, fades, then the photo rises and the page (signature top-left) comes in together
+// loading: black screen, her signature writes itself in the centre like a pen, fades, the photo opens from the centre, then the page (signature top-left) comes in together
 const wait=ms=>new Promise(r=>setTimeout(r,reduce?0:ms));
+// pen: the ink floods along the signature's own lines from where each stroke starts, one pen stroke after another
+async function penWrite(box,dur){
+  const dpr=Math.min(2,devicePixelRatio||1),W=Math.round(box.getBoundingClientRect().width*dpr),H=Math.round(W*700/3100);
+  const src=$('sigSvg').outerHTML.replace(' id="sigSvg"','').replace(/currentColor/g,'#fff').replace('<svg ',`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" `);
+  const img=new Image();img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(src);await img.decode();
+  const cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');x.drawImage(img,0,0,W,H);
+  const im=x.getImageData(0,0,W,H),d=im.data,N=W*H,A=new Uint8Array(N),T=new Float32Array(N).fill(-1);
+  for(let i=0;i<N;i++){A[i]=d[i*4+3];d[i*4+3]=0}
+  const q=new Int32Array(N);let off=0;const gap=Math.round(W*.04);
+  for(let cx=0;cx<W;cx++)for(let cy=0;cy<H;cy++){ // each unconnected stroke starts at its leftmost point, after the last one ends
+    const s0=cy*W+cx;if(A[s0]<40||T[s0]>=0)continue;
+    let h=0,t=0,mx=0;q[t++]=s0;T[s0]=off;
+    while(h<t){const i=q[h++],px=i%W,py=(i-px)/W,v=T[i]+1;if(v>mx)mx=v;
+      for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const nx=px+dx,ny=py+dy;if(nx<0||ny<0||nx>=W||ny>=H)continue;const j=ny*W+nx;if(A[j]>=40&&T[j]<0){T[j]=v;q[t++]=j}}}
+    off=mx+gap;
+  }
+  for(let i=0;i<N;i++)if(A[i]&&A[i]<40){ // soft edge pixels take the time of their inked neighbour
+    const px=i%W,py=(i-px)/W;let b=1e9;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const nx=px+dx,ny=py+dy;if(nx<0||ny<0||nx>=W||ny>=H)continue;const v=T[ny*W+nx];if(v>=0&&A[ny*W+nx]>=40&&v<b)b=v}T[i]=b<1e9?b:off}
+  const ink=[];for(let i=0;i<N;i++)if(A[i])ink.push(i);
+  const end=off-gap,F=W*.012;box.innerHTML='';box.append(cv);
+  return new Promise(res=>{const s=performance.now();const f=()=>{const p=Math.min(1,(performance.now()-s)/dur),e=p<.5?2*p*p:1-(-2*p+2)**2/2,tt=e*(end+F);
+    for(const i of ink){const k=(tt-T[i])/F;d[i*4+3]=k<=0?0:k>=1?A[i]:A[i]*k}
+    x.putImageData(im,0,0);p<1?requestAnimationFrame(f):res()};requestAnimationFrame(f)});
+}
 async function enter(){
   body.classList.add('intro');
   const sc=document.createElement('div');sc.className='sigc';sc.setAttribute('aria-hidden','true');sc.innerHTML=$('sigSvg').outerHTML.replace(' id="sigSvg"','');body.append(sc);
   const ready=G?pics[0].decode().catch(()=>{}):new Promise(r=>{const i=new Image();i.onload=i.onerror=r;i.src=BG[0]});
-  await wait(300);body.classList.add('write');
-  await Promise.all([ready,wait(2400+1300)]);
+  await wait(300);
+  const written=reduce?Promise.resolve():penWrite(sc,2800).catch(()=>{sc.innerHTML=$('sigSvg').outerHTML.replace(' id="sigSvg"','');sc.classList.add('clip');sc.offsetWidth;body.classList.add('write');return wait(2400)});
+  await Promise.all([ready,written.then(()=>wait(1100))]);
   body.classList.add('wrote');
-  await wait(350);
+  await wait(450);
   let swirl=Promise.resolve();
   if(G){
     bind(0,0);bind(2,0);boost=1.3;
     const s=performance.now(),D=reduce?1:4200;
     swirl=new Promise(res=>{const f=n=>{const t=Math.min(1,(n-s)/D);boost=1.3*(1-ease(t));t<1?requestAnimationFrame(f):res()};requestAnimationFrame(f)});
   }
-  body.classList.add('lit');
-  await wait(1100);body.classList.add('s1','s2','s3','go');
+  body.classList.add('lit'); // the photo opens out from the centre
+  const veil=document.querySelector('.veil'),vs=performance.now(),VD=reduce?1:2600;
+  const opened=new Promise(res=>{const f=()=>{const t=Math.min(1,(performance.now()-vs)/VD),e=1-(1-t)**3;veil.style.setProperty('--r',(-40+130*e)+'vmax');t<1?requestAnimationFrame(f):(veil.style.opacity=0,res())};requestAnimationFrame(f)});
+  await wait(1900);body.classList.add('s1','s2','s3','go');
+  await opened;
   await wait(1300);body.classList.remove('intro');sc.remove();
   await swirl;boost=0;pics.slice(1).forEach(p=>p.decode().catch(()=>{}));
 }
